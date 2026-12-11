@@ -1,4 +1,4 @@
-# Mealheiro Mágico — desenho do jogo (v0.1)
+# Mealheiro Mágico — desenho do jogo (v0.2)
 
 Jogo de literacia financeira para crianças dos **6 aos 12 anos**. É um mealheiro digital: quando o dinheiro chega, a criança escolhe **onde ele vai viver**. Cada opção tem risco, prazo e custos diferentes, e o valor acompanha o **mercado real dos EUA** (S&P 500 e NASDAQ).
 
@@ -21,7 +21,7 @@ Pais ──depósito──▶ 👛 Carteira (conta corrente, 0%)
 ```
 
 - **Carteira**: é onde o dinheiro entra e para onde volta depois de um resgate. Não rende nada.
-- **Investir**: compra unidades ao último preço de fecho disponível (valor em € × variação percentual do ETF de referência).
+- **Investir**: cria uma ordem que é executada segundo o horário da bolsa (secção 9). O valor em € acompanha a variação percentual do ETF de referência.
 - **Resgatar**: vende ¼, ½, tudo ou uma percentagem (nível 3). Antes de confirmar aparece a conta toda: vale agora, puseste, ganho/perda, custo de resgate, imposto e o que vai para a carteira.
 - **Cofre**: juro composto diário à taxa definida pelos pais. A taxa fica guardada com histórico, por isso mudá-la não altera juros passados. O imposto aplica-se aos juros quando se resgata.
 
@@ -91,10 +91,52 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 - Câmbio EUR/USD, preço de execução e frações de unidades vão afastar o valor real do valor do jogo. É normal e pode até ser uma conversa interessante mais tarde.
 - A taxa de imposto por defeito (28%) é apenas uma regra do jogo, configurável. Confirma o tratamento fiscal real com quem te aconselha (não sou consultor fiscal nem financeiro).
 
-## 9. Próximas iterações sugeridas
+## 9. Horário da bolsa e ordens (v0.2)
 
+Investir e resgatar em produtos de bolsa já não acontece no momento: cria uma **ordem** que fica **na fila** até haver preço.
+
+| Quando a criança dá a ordem (hora de Nova Iorque) | Preço usado no jogo |
+|---|---|
+| Dia útil, antes das 9:30 | **Abertura** desse dia |
+| Dia útil, 9:30–16:00 (13:00 nos dias curtos) | **Fecho** dessa sessão |
+| Depois do fecho, fim de semana ou feriado | **Abertura** da sessão seguinte |
+
+- **Porquê o fecho e não “já”:** o jogo só tem preços diários (abertura e fecho), atualizados à noite pela GitHub Action. Executar ao último preço conhecido seria usar um preço antigo. O fecho da sessão é o primeiro preço honesto depois da ordem. Por isso a ordem resolve-se no dia seguinte, quando a app recebe os dados, e a criança vê “✅ A tua ordem foi executada”.
+- O **dinheiro de uma compra fica reservado** enquanto a ordem espera: sai da carteira, aparece em “⏳ Na fila” e conta para o total. Um **resgate** mostra uma estimativa e o valor final só se sabe na execução.
+- **Só pode haver uma ordem na fila por produto**, e pode ser **cancelada** enquanto espera.
+- O **🐷 Cofre** é um depósito bancário: é sempre imediato, sem horário de bolsa.
+- **Calendário:** feriados e dias curtos da NYSE de 2026 a 2028 estão em `js/hours.js`, segundo o calendário oficial. É preciso acrescentar cada ano novo. Se um feriado não previsto aparecer nos dados, a ordem usa a abertura da sessão seguinte.
+- **Indicador:** 🌞/🌙 no nível 1; 🟢 “Bolsa aberta · fecha hoje às 21:00” ou 🔴 “Bolsa fechada · abre segunda às 14:30” (hora local) nos outros níveis. Há um cartão Aprende novo, “Horário da bolsa”.
+- **Espelho IBKR:** cada ordem indica se o jogo a executa na abertura ou no fecho, e quando. Para o preço real ficar parecido com o do jogo, podem usar-se ordens de leilão (*market-on-open* / *market-on-close*). Atenção: os ETFs UCITS negoceiam em bolsas europeias, com horários e leilões diferentes dos da NYSE, por isso a correspondência nunca vai ser exata.
+
+## 10. Backlog
+
+### B1 — Progressão entre níveis (a definir)
+Hoje há 3 níveis escolhidos pelos pais com base na idade. Proposta: passar a **5 degraus**. A idade dá o mínimo e a criança sobe ao **demonstrar que percebeu**, nunca por ter ganho dinheiro. A subida é aprovada pelos pais (pode ser um pequeno momento de celebração).
+
+| Degrau | Idade mín. | O que desbloqueia | Critérios para subir (proposta) |
+|---|---|---|---|
+| 1 🌱 Semente | 6 | Carteira, 🐷 Cofre, metas, gastar | 4 semanas a jogar · 1 meta atingida ou 5 depósitos · 3 cartões vistos |
+| 2 🌿 Rebento | 7 | + S&P 500 e Tecnologia · risco e prazo · horário da bolsa | 8 semanas · ter mantido um investimento durante uma descida (🧘) · quiz 3/4 sobre risco e prazo |
+| 3 🌳 Arbusto | 8 | Todos os setores · 🐂/🐻 e ☀️/⛈️ · custos por cor · Jornal | Diversificar em 3 setores · quiz sobre diversificação e tendência |
+| 4 🌲 Árvore | 10 | % e volatilidade · impostos · resgate em % livre · resumos detalhados e gráficos | 6 meses de jogo · quiz sobre custos e impostos · explicar o resumo anual aos pais |
+| 5 🏞️ Floresta | 11–12 | Ordens agendadas/condicionais (B2) · rebalanceamento · ver as empresas de cada setor · máquina do tempo (B3) | — |
+
+- Mini-quiz por degrau, feito a partir dos cartões Aprende (3–4 perguntas com ícones; voz no degrau 1).
+- Migração dos níveis atuais: 1 → 1, 2 → 3, 3 → 4.
+- Decisões em aberto: critérios exatos, se se pode descer de degrau, se os pais podem saltar degraus.
+
+### B2 — Ordens agendadas / condicionais (degrau 5)
+- **Tipos:** “comprar quando descer até X” (limite de compra), “vender quando chegar a X” (objetivo) e, talvez, “vender se descer até X” (stop de proteção). A criança define o valor na própria escala do gráfico.
+- **Execução com dados diários:** a condição verifica-se no **fecho**, e a ordem executa na **abertura** seguinte. Se guardarmos máximos e mínimos diários, pode verificar-se no intradiário, mas isso complica a explicação.
+- **Guarda-corpos:** validade máxima de 30 dias; no máximo 2 ordens condicionais ativas; obrigatório escrever ou escolher “porquê” (reflexão); nada de stops apertados (mínimo de −10%), para não ensinar a sair à primeira oscilação.
+- Didática: disciplina e plano versus emoções; cartão Aprende sobre “o preço pode nunca lá chegar”.
+- Espelho IBKR: gerar a ordem equivalente (LMT/STP com validade GTD) para os pais.
+
+### B3 — Outras ideias
 1. Teste com as crianças: o nível 1 percebe-se só com ícones e voz?
 2. Modo “máquina do tempo” (rejogar 2008/2020 com dados históricos) como mini-jogo à parte, sem tocar no saldo real.
-3. Ver as maiores empresas dentro de cada setor (nível 3).
+3. Ver as maiores empresas dentro de cada setor.
 4. Sincronização opcional entre dispositivos (ex.: ficheiro num gist privado) em vez de exportar/importar à mão.
 5. Inflação visível: mostrar o “poder de compra” da carteira parada.
+6. Atualizar o calendário da NYSE todos os anos (ou ir buscá-lo automaticamente na GitHub Action).

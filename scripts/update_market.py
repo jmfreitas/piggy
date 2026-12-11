@@ -31,11 +31,13 @@ def fetch(tickers, days):
         if df is None or df.empty:
             print(f"AVISO: sem dados para {t}", file=sys.stderr)
             continue
-        close = df["Close"]
+        close, opn = df["Close"], df["Open"]
         if hasattr(close, "columns"):  # yfinance recente devolve MultiIndex
-            close = close.iloc[:, 0]
+            close, opn = close.iloc[:, 0], opn.iloc[:, 0]
         close = close.dropna().tail(days)
+        opn = opn.reindex(close.index).fillna(close)
         series[t] = {"d": [i.strftime("%Y-%m-%d") for i in close.index],
+                     "o": [round(float(v), 4) for v in opn.values],
                      "c": [round(float(v), 4) for v in close.values]}
         print(f"{t}: {len(close)} fechos até {series[t]['d'][-1]}")
     return series

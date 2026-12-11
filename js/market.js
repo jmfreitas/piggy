@@ -33,6 +33,16 @@ export function priceAt(ticker, date) {
   return ans < 0 ? s.c[0] : s.c[ans];
 }
 
+// Primeira sessão com data >= date: { d, o, c } (o = abertura; se não houver, usa o fecho anterior/fecho).
+export function barOnOrAfter(ticker, date) {
+  const s = series(ticker);
+  if (!s) return null;
+  const i = s.d.findIndex(d => d >= date);
+  if (i < 0) return null;
+  const o = s.o?.[i] ?? (i > 0 ? s.c[i - 1] : s.c[i]);
+  return { d: s.d[i], o, c: s.c[i] };
+}
+
 export function lastDate(ticker) {
   const s = series(ticker);
   return s && s.d.length ? s.d[s.d.length - 1] : null;

@@ -1,7 +1,7 @@
 // Configuração do jogo: produtos, níveis, conceitos e limiares dos indicadores.
 // Tudo o que é "regra do jogo" vive aqui, para ser fácil de afinar.
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 export const STORAGE_KEY = 'kmg.v1';
 
 // Níveis por idade (definidos pelos pais, não inferidos).
@@ -138,6 +138,10 @@ export const CONCEPTS = [
     text: ['Algumas plantas crescem depressa, outras precisam de muito tempo.',
            'Cada investimento tem um tempo certo. 🌱 pouco tempo, 🌿 alguns anos, 🌳 muitos anos.',
            'Prazo recomendado: curto (<1 ano), médio (1–5 anos), longo (>5 anos). Num prazo longo, as descidas costumam ter tempo de recuperar; num prazo curto não.'] },
+  { id: 'bolsa', icon: '🕘', title: 'Horário da bolsa', minLevel: 1, trigger: 'order',
+    text: ['A bolsa tem horário. Quando está a dormir 🌙, o teu pedido espera na fila até ela acordar.',
+           'A bolsa de Nova Iorque abre de segunda a sexta, normalmente das 14:30 às 21:00 em Lisboa. Fora desse horário, a tua ordem espera na fila e é feita quando a bolsa abrir.',
+           'Uma ordem é um pedido para comprar ou vender. No jogo, uma ordem dada com a bolsa aberta é feita ao preço de fecho dessa sessão; com a bolsa fechada, ao preço de abertura da sessão seguinte. Fins de semana e feriados dos EUA não há sessão. Enquanto a ordem está na fila, podes cancelá-la. O 🐷 Cofre é um depósito no banco: não depende da bolsa.'] },
   { id: 'resgate', icon: '↩️', title: 'Resgatar', minLevel: 1, trigger: 'redeem',
     text: ['Resgatar é tirar o dinheiro do investimento e pô-lo na carteira.',
            'Quando resgatas, vendes o investimento ao preço de hoje. O dinheiro volta para a carteira, menos os custos.',

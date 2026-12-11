@@ -23,12 +23,14 @@ series = {}
 for t in tickers:
     p0, mu, sig = params.get(t, (100, .06, .18))
     beta = 0 if t in ("SHY", "GLD") else 0.7
-    p, cs = p0, []
+    p, cs, os_ = p0, [], []
     for i, _ in enumerate(days):
         z = beta * market_shock[i] + math.sqrt(1 - beta ** 2) * random.gauss(0, 1)
+        gap = sig / math.sqrt(252) * 0.3 * random.gauss(0, 1)
+        os_.append(round(p * math.exp(gap), 4))
         p *= math.exp((mu - sig ** 2 / 2) / 252 + sig / math.sqrt(252) * z)
         cs.append(round(p, 4))
-    series[t] = {"d": days, "c": cs}
+    series[t] = {"d": days, "o": os_, "c": cs}
 data = {"meta": {"updated": days[-1], "demo": True, "source": "SIMULADO — não são preços reais"}, "series": series}
 (ROOT / "data" / "market.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
 print("demo escrito:", tickers, days[0], "→", days[-1])

@@ -1,7 +1,8 @@
 // Estado do jogo: livro de movimentos (fonte de verdade), posições, resumos,
 // medalhas, espelho IBKR, exportar/importar.
 import { PRODUCTS, DEFAULT_SETTINGS, STORAGE_KEY, APP_VERSION, BADGES, CONCEPTS } from './config.js';
-import { priceAt, indicators } from './market.js';
+import { priceAt, indicators, barOnOrAfter } from './market.js';
+import { executionTarget } from './hours.js';
 
 export const today = () => {
   const d = new Date();
@@ -84,8 +85,9 @@ function replay(k, upTo = null) {
   let cash = 0;
   const pos = {}; // pid → { units, cost, since }
   for (const t of k.ledger) {
-    if (upTo && t.date > upTo) break;
+    if (upTo && t.date > upTo) continue; // o livro pode não estar ordenado (ordens executadas mais tarde)
     if (t.type === 'deposit') cash += t.amount;
+    else if (t.type === 'order' && t.side === 'buy') cash -= t.amount; // dinheiro reservado na fila
     else if (t.type === 'withdraw') cash -= t.amount;
     else if (t.type === 'invest') {
       cash -= t.amount;
@@ -114,13 +116,15 @@ export function positions(k = kid(), date = null) {
   }
   rows.sort((a, b) => b.value - a.value);
   const invested = rows.reduce((a, r) => a + r.value, 0);
-  return { cash, rows, invested, total: cash + invested };
+  const pending = pendingOrders(k).filter(o => !date || o.date <= date);
+  const queued = round2(pending.filter(o => o.side === 'buy').reduce((a, o) => a + o.amount, 0));
+  return { cash, rows, invested, queued, pending, total: cash + invested + queued };
 }
 
 export function lastChange(k, pid) {
   for (let i = k.ledger.length - 1; i >= 0; i--) {
     const t = k.ledger[i];
-    if (t.pid === pid && (t.type === 'invest' || t.type === 'redeem')) return t.date;
+    if (t.pid === pid && (t.type === 'invest' || t.type === 'redeem' || t.type === 'order')) return t.placedDate || t.date;
   }
   return null;
 }
@@ -132,10 +136,10 @@ export function waitLeft(k, pid) {
 
 function push(k, t) { k.ledger.push({ id: uid(), date: today(), ...t }); save(); return k.ledger[k.ledger.length - 1]; }
 
-function mirror(k, type, pid, amount) {
+function mirror(k, type, pid, amount, extra = {}) {
   const p = product(pid);
   S.mirror.push({ id: uid(), kidId: k.id, kidName: k.name, date: today(), type, pid, amount: round2(amount),
-    ticker: p.ticker || '—', ucits: p.ucits, status: 'pendente', note: '' });
+    ticker: p.ticker || '—', ucits: p.ucits, status: 'pendente', note: '', ...extra });
   save();
 }
 
@@ -156,19 +160,27 @@ export function invest(k, pid, amount, { force = false } = {}) {
   if (!(amount > 0)) throw new Error('Valor inválido');
   if (amount > cash + 1e-9) throw new Error('Não há dinheiro suficiente na carteira');
   if (!force && waitLeft(k, pid) > 0) throw new Error('Ainda é cedo para mexer neste investimento');
-  const price = priceOf(pid);
-  if (!price) throw new Error('Sem preço disponível para este produto');
-  const t = push(k, { type: 'invest', pid, amount, price, units: amount / price });
-  mirror(k, 'comprar', pid, amount);
+  if (hasPending(k, pid)) throw new Error('Já tens uma ordem na fila para este investimento');
+  if (pid === 'cofre') { // depósito bancário: imediato, sem horário de bolsa
+    const price = priceOf(pid);
+    const t = push(k, { type: 'invest', pid, amount, price, units: amount / price });
+    mirror(k, 'comprar', pid, amount);
+    return t;
+  }
+  if (!priceOf(pid)) throw new Error('Sem preço disponível para este produto');
+  const target = executionTarget();
+  const t = push(k, { type: 'order', side: 'buy', pid, amount, placedAt: new Date().toISOString(), placedDate: today(), target });
+  mirror(k, 'comprar', pid, amount, { orderId: t.id, exec: target });
+  settleOrders(k);
   return t;
 }
 // Simula um resgate (fração 0–1 das unidades) sem gravar.
-export function quoteRedeem(k, pid, fraction) {
+export function quoteRedeem(k, pid, fraction, atPrice = null) {
   const { pos } = replay(k);
   const p = pos[pid];
   if (!p || p.units <= 0) return null;
   const units = p.units * Math.min(1, Math.max(0, fraction));
-  const price = priceOf(pid);
+  const price = atPrice ?? priceOf(pid);
   const gross = units * price;
   const costBasis = p.cost * (units / p.units);
   const gain = gross - costBasis;
@@ -180,11 +192,67 @@ export function quoteRedeem(k, pid, fraction) {
 }
 export function redeem(k, pid, fraction, { force = false } = {}) {
   if (!force && waitLeft(k, pid) > 0) throw new Error('Ainda é cedo para mexer neste investimento');
+  if (hasPending(k, pid)) throw new Error('Já tens uma ordem na fila para este investimento');
   const q = quoteRedeem(k, pid, fraction);
   if (!q || q.units <= 0) throw new Error('Nada para resgatar');
-  const t = push(k, { type: 'redeem', pid, ...q });
-  mirror(k, 'vender', pid, q.gross);
+  if (pid === 'cofre') {
+    const t = push(k, { type: 'redeem', pid, ...q });
+    mirror(k, 'vender', pid, q.gross);
+    return t;
+  }
+  const target = executionTarget();
+  const t = push(k, { type: 'order', side: 'sell', pid, fraction, estimate: q.gross, placedAt: new Date().toISOString(), placedDate: today(), target });
+  mirror(k, 'vender', pid, q.gross, { orderId: t.id, exec: target, estimate: true });
+  settleOrders(k);
   return t;
+}
+
+// ---------- Ordens (fila até a bolsa executar) ----------
+export const executionPreview = () => executionTarget();
+export function pendingOrders(k = kid()) { return k.ledger.filter(t => t.type === 'order'); }
+export function hasPending(k, pid) { return k.ledger.some(t => t.type === 'order' && t.pid === pid); }
+
+// Executa as ordens cujo preço já existe nos dados. Devolve as ordens executadas.
+export function settleOrders(k) {
+  const done = [];
+  for (const t of k.ledger) {
+    if (t.type !== 'order') continue;
+    const p = product(t.pid);
+    const bar = barOnOrAfter(p.ticker, t.target.date);
+    if (!bar) continue; // ainda sem preço: fica na fila
+    // Se a sessão alvo não existiu (feriado não previsto), usa a abertura da seguinte.
+    const at = bar.d === t.target.date ? t.target.at : 'open';
+    const price = at === 'open' ? bar.o : bar.c;
+    const base = { id: t.id, date: bar.d, pid: t.pid, placedAt: t.placedAt, placedDate: t.placedDate, exec: { date: bar.d, at } };
+    let filled;
+    if (t.side === 'buy') {
+      filled = { ...base, type: 'invest', amount: t.amount, price, units: t.amount / price };
+    } else {
+      t.type = 'hold'; // fora da conta enquanto se calcula
+      const q = quoteRedeem(k, t.pid, t.fraction, price);
+      filled = q && q.units > 0 ? { ...base, type: 'redeem', ...q } : { ...base, type: 'cancelled', note: 'Nada para vender' };
+    }
+    Object.keys(t).forEach(key => delete t[key]);
+    Object.assign(t, filled);
+    const m = S.mirror.find(x => x.orderId === t.id);
+    if (m) { m.exec = filled.exec; if (filled.type === 'redeem') { m.amount = filled.gross; m.estimate = false; } }
+    done.push(t);
+  }
+  if (done.length) save();
+  return done;
+}
+export function settleAll() {
+  const out = {};
+  for (const k of S.kids) { const d = settleOrders(k); if (d.length) out[k.id] = d; }
+  return out;
+}
+export function cancelOrder(k, id) {
+  const i = k.ledger.findIndex(t => t.id === id && t.type === 'order');
+  if (i < 0) throw new Error('Ordem já executada');
+  k.ledger.splice(i, 1);
+  const m = S.mirror.find(x => x.orderId === id);
+  if (m) m.status = 'cancelada';
+  save();
 }
 
 // ---------- Resumos ----------
@@ -227,7 +295,7 @@ export function history(k) {
     const date = last ? end : iso;
     let contrib = 0;
     for (const t of k.ledger) {
-      if (t.date > date) break;
+      if (t.date > date) continue;
       if (t.type === 'deposit') contrib += t.amount;
       if (t.type === 'withdraw') contrib -= t.amount;
     }
