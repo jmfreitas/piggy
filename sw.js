@@ -1,5 +1,5 @@
 // Service worker: app offline (cache-first) e dados de mercado network-first.
-const VERSION = 'kmg-0.2.0';
+const VERSION = 'kmg-0.2.1';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/config.js', 'js/market.js', 'js/state.js', 'js/charts.js', 'js/hours.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

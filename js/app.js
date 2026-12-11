@@ -401,7 +401,7 @@ function parentGate() {
   view.innerHTML = `<div class="card"><h2>🔒 Área dos pais</h2><input class="f" id="p1" type="password" inputmode="numeric" placeholder="Código">
     <div class="btn-row"><button class="btn" id="ok">Entrar</button></div></div>`;
   const go = () => { if ($('#p1').value === s.pin) { parentUnlocked = true; route(); } else toast('Código errado'); };
-  $('#ok').onclick = go; $('#p1').onkeydown = e => e.key === 'Enter' && go();
+  $('#ok').onclick = go; $('#p1').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
 function parentView() {
