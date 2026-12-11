@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mealheiro Mágico</title>
+  <meta name="description" content="Jogo de literacia financeira para crianças dos 6 aos 12 anos: poupar, investir, risco e resgate.">
+  <meta name="theme-color" content="#6a4ce2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <button id="kidSwitch" class="kid-chip" aria-label="Trocar criança"></button>
+    <div class="total" id="topTotal"></div>
+  </header>
+  <div id="banner"></div>
+  <main id="view" tabindex="-1"></main>
+  <nav class="tabs" aria-label="Navegação">
+    <a href="#/" data-r="home"><span>🏠</span><small>Início</small></a>
+    <a href="#/investir" data-r="investir"><span>🌱</span><small>Investir</small></a>
+    <a href="#/mercado" data-r="mercado"><span>📈</span><small>Mercado</small></a>
+    <a href="#/resumo" data-r="resumo"><span>📊</span><small>Resumo</small></a>
+    <a href="#/aprender" data-r="aprender"><span>💡</span><small>Aprender</small></a>
+    <a href="#/pais" data-r="pais"><span>🔒</span><small>Pais</small></a>
+  </nav>
+  <dialog id="modal"><div id="modalBody"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
