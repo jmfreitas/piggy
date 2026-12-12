@@ -35,21 +35,22 @@ Cada cartão mostra a referência de forma discreta (ex.: “ref. **XLK** · Tec
 | 1 | 🌍 Base | 🏙️ As 500 grandes | SPY | CSPX / VUAA | 2 | Longo |
 | 1 | 🏘️ Setores | 💻 Tecnologia | **XLK** (antes QQQ) | IUIT | 3 | Longo |
 | 1 | 🏘️ Setores | 💊 Saúde | XLV | IUHC | 2 | Longo |
+| 1 | 🏘️ Setores | 🛍️ Marcas e lojas | XLY | IUCD (confirmar) | 3 | Longo |
+| 1 | 🏘️ Setores | 🛒 Supermercado | XLP | IUCS (confirmar) | 2 | Longo |
+| 1 | 🏘️ Setores | 💡 Água e luz | XLU | IUUS (confirmar) | 2 | Longo |
 | 2 | 🛡️ Seguro | 📜 Empréstimos ao Estado | SHY | IBTS | 1 | Curto |
 | 2 | 🌍 Base | 🌍 O mundo todo | ACWI | SSAC (confirmar) | 2 | Longo |
-| 2 | 🏘️ Setores | 🛍️ Marcas e lojas | XLY | IUCD (confirmar) | 3 | Longo |
-| 2 | 🏘️ Setores | 🛒 Supermercado | XLP | IUCS (confirmar) | 2 | Longo |
 | 2 | 🏘️ Setores | 🎮 Internet e vídeos | XLC | IUCM | 3 | Longo |
 | 2 | 🏘️ Setores | 🏠 Casas e prédios | VNQ | IUSP | 3 | Longo |
 | 2 | ⛏️ Metais | 🥇 Ouro | GLD | SGLN / IGLN (ETC) | 2 | Médio |
 | 2 | ⛏️ Metais | 🥈 Prata | SLV | PHAG (ETC, confirmar) | 4 | Médio |
 | 2 | ⛏️ Metais | ⛏️ Minas | PICK | a definir | 4 | Médio |
-| 2 | 🚀 Futuro | 🛰️ Espaço | UFO | JEDI | 4 | Longo |
+| 2 | 🏘️ Setores | 🏦 Bancos | XLF | IUFS (confirmar) | 3 | Longo |
+| 3 | 🚀 Futuro | 🛰️ Espaço | UFO | JEDI | 4 | Longo |
 | 3 | 🏘️ Setores | ⚡ Energia | XLE | IUES | 3 | Médio |
-| 3 | 🏘️ Setores | 🏦 Bancos | XLF | IUFS (confirmar) | 3 | Longo |
-| 3 | 🏘️ Setores | 💡 Água e luz | XLU | IUUS (confirmar) | 2 | Longo |
 | 3 | 🏘️ Setores | 🏭 Fábricas e transportes | XLI | IUIS | 2 | Longo |
 | 3 | 🚀 Futuro | 🔌 Chips | SMH | SMH / VVSM (confirmar) | 4 | Longo |
+| 3 | 🚀 Futuro | 🤖 Inteligência artificial | AIQ | XAIX (confirmar) | 3 | Longo |
 | 3 | 🚀 Futuro | ⚛️ Computação quântica | QTUM | QNTM | 4 | Longo |
 
 Painel “O mercado”: **^GSPC** (S&P 500) e **^IXIC** (NASDAQ Composite). O QQQ continua nos dados apenas para a migração da Tecnologia: na primeira abertura da v0.3, as posições antigas em Tecnologia são convertidas de QQQ para XLK sem alterar o valor atual.
@@ -76,7 +77,7 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 
 | | 🌱 Semente (6–7) | 🌿 Rebento (8–9) | 🌳 Árvore (10–12) |
 |---|---|---|---|
-| Produtos | Cofre, S&P 500, Tecnologia, Saúde | + Obrigações, Mundo, Marcas, Supermercado, Internet, Casas, Ouro, Prata, Minas, Espaço | + Energia, Bancos, Água e luz, Indústria, Chips, Quântica |
+| Produtos | Cofre, S&P 500, Tecnologia, Saúde, Marcas, Supermercado, Água e luz | + Obrigações, Mundo, Internet, Casas, Bancos, Ouro, Prata, Minas | + Energia, Indústria, Espaço, Chips, IA, Quântica |
 | Texto | Quase nenhum; 🔊 | Frases curtas | Detalhe, % e termos certos |
 | Indicadores | Cor do risco, prazo, 🐂/🐻, ☀️/⛈️ | + palavras, custos por cor, mini-gráfico de 6 meses | + %, volatilidade, máximo de 52 semanas, imposto |
 | Resgate | ¼ ½ Tudo; mostra quanto recebe | + custo e imposto | + percentagem livre |
@@ -126,7 +127,7 @@ Investir e resgatar em produtos de bolsa já não acontece no momento: cria uma 
 ## 10. Backlog
 
 ### B1 — Progressão entre níveis (a definir)
-> Nota v0.3: o catálogo atual por nível está na secção 3. A proposta de 5 degraus abaixo redistribui-o (por exemplo, Metais e Espaço no degrau 3, Chips e Quântica no degrau 4 ou 5).
+> Nota v0.3: o catálogo atual por nível está na secção 3. A proposta de 5 degraus abaixo redistribui-o (por exemplo, Metais no degrau 3, Espaço, Chips, IA e Quântica no degrau 4 ou 5).
 
 Hoje há 3 níveis escolhidos pelos pais com base na idade. Proposta: passar a **5 degraus**. A idade dá o mínimo e a criança sobe ao **demonstrar que percebeu**, nunca por ter ganho dinheiro. A subida é aprovada pelos pais (pode ser um pequeno momento de celebração).
 

@@ -1,13 +1,13 @@
 // Configuração do jogo: produtos, níveis, conceitos e limiares dos indicadores.
 // Tudo o que é "regra do jogo" vive aqui, para ser fácil de afinar.
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 export const STORAGE_KEY = 'kmg.v1';
 
 // Níveis por idade (definidos pelos pais, não inferidos).
 export const LEVELS = {
   1: { id: 1, name: 'Semente', icon: '🌱', ages: '6–7', desc: 'Só ícones, cores e moedas. Leitura em voz alta.' },
-  2: { id: 2, name: 'Rebento', icon: '🌿', ages: '8–9', desc: 'Mais setores, metais e espaço; frases curtas, tendência e “tempo”.' },
+  2: { id: 2, name: 'Rebento', icon: '🌿', ages: '8–9', desc: 'Mais setores, metais e bancos; frases curtas, tendência e “tempo”.' },
   3: { id: 3, name: 'Árvore',  icon: '🌳', ages: '10–12', desc: 'Percentagens, gráficos, custos e impostos detalhados.' },
 };
 
@@ -66,10 +66,10 @@ export const PRODUCTS = [
     ticker: 'ACWI', refName: 'iShares MSCI ACWI', ucits: 'SSAC (confirmar)', risk: 2, horizon: 'longo', minLevel: 2 }),
   P({ id: 'marcas', group: 'setores', icon: '🛍️', name: 'Marcas e lojas', full: 'Consumo (S&P 500 Consumer Discretionary)',
     kidText: 'Lojas online, carros, restaurantes e marcas que conheces.',
-    ticker: 'XLY', refName: 'Consumer Discretionary Select Sector SPDR', ucits: 'IUCD (confirmar)', risk: 3, horizon: 'longo', minLevel: 2 }),
+    ticker: 'XLY', refName: 'Consumer Discretionary Select Sector SPDR', ucits: 'IUCD (confirmar)', risk: 3, horizon: 'longo', minLevel: 1 }),
   P({ id: 'supermercado', group: 'setores', icon: '🛒', name: 'Supermercado', full: 'Bens essenciais (S&P 500 Consumer Staples)',
     kidText: 'Comida, bebidas e coisas de casa. As pessoas compram sempre, até em crise.',
-    ticker: 'XLP', refName: 'Consumer Staples Select Sector SPDR', ucits: 'IUCS (confirmar)', risk: 2, horizon: 'longo', minLevel: 2 }),
+    ticker: 'XLP', refName: 'Consumer Staples Select Sector SPDR', ucits: 'IUCS (confirmar)', risk: 2, horizon: 'longo', minLevel: 1 }),
   P({ id: 'internet', group: 'setores', icon: '🎮', name: 'Internet e vídeos', full: 'Comunicações (S&P 500 Communication Services)',
     kidText: 'Vídeos, redes sociais, jogos e telecomunicações.',
     ticker: 'XLC', refName: 'Communication Services Select Sector SPDR', ucits: 'IUCM', risk: 3, horizon: 'longo', minLevel: 2 }),
@@ -87,23 +87,26 @@ export const PRODUCTS = [
     ticker: 'PICK', refName: 'iShares MSCI Global Metals & Mining Producers', ucits: 'a definir (confirmar)', risk: 4, horizon: 'medio', minLevel: 2 }),
   P({ id: 'espaco', group: 'futuro', icon: '🛰️', name: 'Espaço', full: 'Economia do espaço (satélites, foguetões)',
     kidText: 'Satélites, foguetões e viagens ao espaço. Muito novo, muito incerto.',
-    ticker: 'UFO', refName: 'Procure Space ETF', ucits: 'JEDI (VanEck Space Innovators)', risk: 4, horizon: 'longo', minLevel: 2 }),
+    ticker: 'UFO', refName: 'Procure Space ETF', ucits: 'JEDI (VanEck Space Innovators)', risk: 4, horizon: 'longo', minLevel: 3 }),
   // ---- Nível 3
   P({ id: 'energia', group: 'setores', icon: '⚡', name: 'Energia', full: 'Setor da energia (S&P 500 Energy)',
     kidText: 'Petróleo, gás e eletricidade. O preço muda com o que se passa no mundo.',
     ticker: 'XLE', refName: 'Energy Select Sector SPDR', ucits: 'IUES', risk: 3, horizon: 'medio', minLevel: 3 }),
   P({ id: 'bancos', group: 'setores', icon: '🏦', name: 'Bancos', full: 'Setor financeiro (S&P 500 Financials)',
     kidText: 'Bancos e seguradoras. Usam o dinheiro dos depósitos para emprestar.',
-    ticker: 'XLF', refName: 'Financial Select Sector SPDR', ucits: 'IUFS (confirmar)', risk: 3, horizon: 'longo', minLevel: 3 }),
+    ticker: 'XLF', refName: 'Financial Select Sector SPDR', ucits: 'IUFS (confirmar)', risk: 3, horizon: 'longo', minLevel: 2 }),
   P({ id: 'agualuz', group: 'setores', icon: '💡', name: 'Água e luz', full: 'Serviços públicos (S&P 500 Utilities)',
     kidText: 'Empresas que levam água e eletricidade às casas. Costumam ser calmas.',
-    ticker: 'XLU', refName: 'Utilities Select Sector SPDR', ucits: 'IUUS (confirmar)', risk: 2, horizon: 'longo', minLevel: 3 }),
+    ticker: 'XLU', refName: 'Utilities Select Sector SPDR', ucits: 'IUUS (confirmar)', risk: 2, horizon: 'longo', minLevel: 1 }),
   P({ id: 'industria', group: 'setores', icon: '🏭', name: 'Fábricas e transportes', full: 'Indústria (S&P 500 Industrials)',
     kidText: 'Aviões, comboios, máquinas e fábricas.',
     ticker: 'XLI', refName: 'Industrial Select Sector SPDR', ucits: 'IUIS', risk: 2, horizon: 'longo', minLevel: 3 }),
   P({ id: 'chips', group: 'futuro', icon: '🔌', name: 'Chips', full: 'Semicondutores',
     kidText: 'Os chips que fazem funcionar computadores, telemóveis e a inteligência artificial.',
     ticker: 'SMH', refName: 'VanEck Semiconductor ETF', ucits: 'SMH / VVSM (confirmar)', risk: 4, horizon: 'longo', minLevel: 3 }),
+  P({ id: 'ia', group: 'futuro', icon: '🤖', name: 'Inteligência artificial', full: 'Inteligência artificial e big data',
+    kidText: 'Empresas que criam e usam inteligência artificial: assistentes, robôs, carros que conduzem sozinhos.',
+    ticker: 'AIQ', refName: 'Global X Artificial Intelligence & Technology', ucits: 'XAIX (Xtrackers AI & Big Data, confirmar)', risk: 3, horizon: 'longo', minLevel: 3 }),
   P({ id: 'quantica', group: 'futuro', icon: '⚛️', name: 'Computação quântica', full: 'Computação quântica e tecnologias de fronteira',
     kidText: 'Computadores de um tipo novo, ainda em invenção. Pode dar muito ou nada.',
     ticker: 'QTUM', refName: 'Defiance Quantum ETF', ucits: 'QNTM (VanEck Quantum Computing)', risk: 4, horizon: 'longo', minLevel: 3 }),
