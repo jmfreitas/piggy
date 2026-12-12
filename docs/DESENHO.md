@@ -75,7 +75,7 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 
 ## 5. Níveis (escolhidos pelos pais)
 
-| | 🌱 Semente (6–7) | 🌿 Rebento (8–9) | 🌳 Árvore (10–12) |
+| | 🪙 Aprendiz (6–7) | 💼 Investidor (8–9) | 📊 Analista (10–12) |
 |---|---|---|---|
 | Produtos | Cofre, S&P 500, Tecnologia, Saúde, Marcas, Supermercado, Água e luz | + Obrigações, Mundo, Internet, Casas, Bancos, Ouro, Prata, Minas | + Energia, Indústria, Espaço, Chips, IA, Quântica |
 | Texto | Quase nenhum; 🔊 | Frases curtas | Detalhe, % e termos certos |
@@ -133,11 +133,11 @@ Hoje há 3 níveis escolhidos pelos pais com base na idade. Proposta: passar a *
 
 | Degrau | Idade mín. | O que desbloqueia | Critérios para subir (proposta) |
 |---|---|---|---|
-| 1 🌱 Semente | 6 | Carteira, 🐷 Cofre, metas, gastar | 4 semanas a jogar · 1 meta atingida ou 5 depósitos · 3 cartões vistos |
-| 2 🌿 Rebento | 7 | + S&P 500 e Tecnologia · risco e prazo · horário da bolsa | 8 semanas · ter mantido um investimento durante uma descida (🧘) · quiz 3/4 sobre risco e prazo |
-| 3 🌳 Arbusto | 8 | Todos os setores · 🐂/🐻 e ☀️/⛈️ · custos por cor · Jornal | Diversificar em 3 setores · quiz sobre diversificação e tendência |
-| 4 🌲 Árvore | 10 | % e volatilidade · impostos · resgate em % livre · resumos detalhados e gráficos | 6 meses de jogo · quiz sobre custos e impostos · explicar o resumo anual aos pais |
-| 5 🏞️ Floresta | 11–12 | Ordens agendadas/condicionais (B2) · rebalanceamento · ver as empresas de cada setor · máquina do tempo (B3) | — |
+| 1 🪙 Aprendiz | 6 | Carteira, 🐷 Cofre, metas, gastar | 4 semanas a jogar · 1 meta atingida ou 5 depósitos · 3 cartões vistos |
+| 2 💼 Investidor | 7 | + S&P 500 e Tecnologia · risco e prazo · horário da bolsa | 8 semanas · ter mantido um investimento durante uma descida (🧘) · quiz 3/4 sobre risco e prazo |
+| 3 📊 Analista | 8 | Todos os setores · 🐂/🐻 e ☀️/⛈️ · custos por cor · Jornal | Diversificar em 3 setores · quiz sobre diversificação e tendência |
+| 4 🧭 Estratega | 10 | % e volatilidade · impostos · resgate em % livre · resumos detalhados e gráficos | 6 meses de jogo · quiz sobre custos e impostos · explicar o resumo anual aos pais |
+| 5 🏆 Mestre investidor | 11–12 | Ordens agendadas/condicionais (B2) · rebalanceamento · ver as empresas de cada setor · máquina do tempo (B3) | — |
 
 - Mini-quiz por degrau, feito a partir dos cartões Aprende (3–4 perguntas com ícones; voz no degrau 1).
 - Migração dos níveis atuais: 1 → 1, 2 → 3, 3 → 4.

@@ -1,14 +1,14 @@
 // Configuração do jogo: produtos, níveis, conceitos e limiares dos indicadores.
 // Tudo o que é "regra do jogo" vive aqui, para ser fácil de afinar.
 
-export const APP_VERSION = '0.3.1';
+export const APP_VERSION = '0.3.2';
 export const STORAGE_KEY = 'kmg.v1';
 
 // Níveis por idade (definidos pelos pais, não inferidos).
 export const LEVELS = {
-  1: { id: 1, name: 'Semente', icon: '🌱', ages: '6–7', desc: 'Só ícones, cores e moedas. Leitura em voz alta.' },
-  2: { id: 2, name: 'Rebento', icon: '🌿', ages: '8–9', desc: 'Mais setores, metais e bancos; frases curtas, tendência e “tempo”.' },
-  3: { id: 3, name: 'Árvore',  icon: '🌳', ages: '10–12', desc: 'Percentagens, gráficos, custos e impostos detalhados.' },
+  1: { id: 1, name: 'Aprendiz', icon: '🪙', ages: '6–7', desc: 'Só ícones, cores e moedas. Leitura em voz alta.' },
+  2: { id: 2, name: 'Investidor', icon: '💼', ages: '8–9', desc: 'Mais setores, metais e bancos; frases curtas, tendência e “tempo”.' },
+  3: { id: 3, name: 'Analista', icon: '📊', ages: '10–12', desc: 'Percentagens, gráficos, custos e impostos detalhados.' },
 };
 
 // Escala de risco (cor + palavra + ícone; nunca só cor).

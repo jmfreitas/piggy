@@ -41,7 +41,7 @@ python3 -m http.server 8000
 
 ## Primeiros passos no jogo
 
-1. 🔒 **Pais** → escolher código → **Novo jogador** (nome, avatar, nível 🌱/🌿/🌳, meta opcional).
+1. 🔒 **Pais** → escolher código → **Novo jogador** (nome, avatar, nível 🪙 Aprendiz / 💼 Investidor / 📊 Analista, meta opcional).
 2. **Depositar na carteira** (semanada, presente, tarefa).
 3. A criança vai a 🌱 **Investir**, escolhe onde pôr o dinheiro e pode **Resgatar** de volta para a carteira.
 4. Cada decisão aparece no **Espelho IBKR** (área dos pais) para replicares na conta real; marca como feito. Exporta CSV se quiseres.
