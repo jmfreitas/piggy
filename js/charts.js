@@ -83,3 +83,68 @@ export function valueChart(el, data, fmt) {
   hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', leave);
   hit.addEventListener('touchmove', move, { passive: true });
 }
+
+// Património ao longo do tempo: áreas empilhadas (carteira, cofre, investido ao custo) +
+// faixa de valorização (ganho ▲ verde por cima / perda ▼ vermelha por dentro) + linha do total
+// + linha tracejada do dinheiro que entrou. Com cursor, tooltip e tabela.
+export const PATRIMONY_COLORS = { cash: '#9c9c9c', cofre: '#f47230', inv: '#257de0', gain: '#008a17', loss: '#d63a3b' };
+export function patrimonyChart(el, data, fmt) {
+  if (!data || data.length < 2) { el.innerHTML = '<p class="muted">O gráfico aparece quando houver pelo menos duas semanas de jogo.</p>'; return; }
+  const C = PATRIMONY_COLORS;
+  const W = Math.max(300, Math.round(el.clientWidth || 640)), H = 260, L = 52, R = 16, T = 12, B = 26;
+  const rows = data.map(d => {
+    const c1 = d.cash, c2 = c1 + d.cofre, c3 = c2 + d.invCost, g = d.invValue - d.invCost;
+    return { ...d, c1, c2, c3, top: c3 + g, g };
+  });
+  let max = Math.max(...rows.map(r => Math.max(r.c3, r.top, r.contrib)));
+  if (max <= 0) max = 1;
+  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
+  max = Math.ceil(max * 1.04 / step) * step;
+  const x = i => L + i / (rows.length - 1) * (W - L - R);
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const band = (lo, hi, color, op = 1) => {
+    const up = rows.map((r, i) => `${x(i).toFixed(1)},${y(hi(r)).toFixed(1)}`);
+    const dn = rows.map((r, i) => `${x(i).toFixed(1)},${y(lo(r)).toFixed(1)}`).reverse();
+    return `<polygon points="${up.concat(dn).join(' ')}" fill="${color}" fill-opacity="${op}" stroke="var(--surface)" stroke-width="1"/>`;
+  };
+  const line = (f, attrs) => `<path d="${rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(f(r)).toFixed(1)}`).join('')}" fill="none" ${attrs}/>`;
+  const grid = [];
+  for (let v = 0; v <= max + 1e-9; v += step) grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 6}" y="${y(v) + 4}" class="axis" text-anchor="end">${fmt(v, true)}</text>`);
+  const xl = [0, Math.floor((rows.length - 1) / 2), rows.length - 1]
+    .map((i, j) => `<text x="${x(i)}" y="${H - 6}" class="axis" text-anchor="${['start', 'middle', 'end'][j]}">${rows[i].date.slice(5).split('-').reverse().join('/')}</text>`).join('');
+  const anyGain = rows.some(r => r.g > 0.005), anyLoss = rows.some(r => r.g < -0.005), anyCofre = rows.some(r => r.cofre > 0);
+  const leg = [['Carteira', C.cash], anyCofre && ['Cofre', C.cofre], ['Investido', C.inv], anyGain && ['▲ Ganho', C.gain], anyLoss && ['▼ Perda', C.loss]].filter(Boolean)
+    .map(([n, c]) => `<span><i class="sq" style="background:${c}"></i>${n}</span>`).join('') + '<span><i class="ln dash"></i>Dinheiro que puseste</span>';
+  el.innerHTML = `<div class="chart-legend wrap">${leg}</div><div class="chart-wrap">
+  <svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Evolução do património: carteira, cofre, investido e valorização">
+    ${grid.join('')}${xl}
+    ${band(r => 0, r => r.c1, C.cash)}${band(r => r.c1, r => r.c2, C.cofre)}${band(r => r.c2, r => r.c3, C.inv)}
+    ${band(r => r.c3, r => r.c3 + Math.max(r.g, 0), C.gain)}${band(r => r.c3 + Math.min(r.g, 0), r => r.c3, C.loss, 0.75)}
+    ${line(r => r.contrib, 'stroke="var(--text)" stroke-width="2" stroke-dasharray="5 4" opacity=".7"')}
+    ${line(r => r.top, 'stroke="var(--text)" stroke-width="2"')}
+    <line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" style="display:none"/>
+    <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="hit"/>
+  </svg><div class="tip" style="display:none"></div></div>
+  <details class="table-view"><summary>Ver tabela</summary><div class="table-scroll"><table class="data"><tr><th>Data</th><th class="n">Carteira</th><th class="n">Cofre</th><th class="n">Investido</th><th class="n">Ganho/perda</th><th class="n">Total</th><th class="n">Puseste</th></tr>
+  ${rows.map(r => `<tr><td>${r.date.split('-').reverse().join('/')}</td><td class="n">${fmt(r.cash)}</td><td class="n">${fmt(r.cofre)}</td><td class="n">${fmt(r.invCost)}</td><td class="n ${r.g >= 0 ? 'up' : 'down'}">${fmt(r.g)}</td><td class="n">${fmt(r.value)}</td><td class="n">${fmt(r.contrib)}</td></tr>`).join('')}</table></div></details>`;
+  const svg = el.querySelector('svg'), hit = el.querySelector('.hit'), cross = el.querySelector('.cross'), tip = el.querySelector('.tip');
+  const move = ev => {
+    const e = ev.touches ? ev.touches[0] : ev;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((p.x - L) / (W - L - R) * (rows.length - 1))));
+    const r = rows[i];
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.style.display = '';
+    tip.style.display = '';
+    tip.innerHTML = `<b>${r.date.split('-').reverse().join('/')}</b><br>Total: <b>${fmt(r.value)}</b><br>
+      👛 Carteira: ${fmt(r.cash)}<br>🐷 Cofre: ${fmt(r.cofre)}<br>🌳 Investido: ${fmt(r.invCost)}<br>
+      ${r.g >= 0 ? '▲ Ganho' : '▼ Perda'}: ${fmt(Math.abs(r.g))}<br><span class="muted">Puseste: ${fmt(r.contrib)}</span>`;
+    const box = svg.getBoundingClientRect();
+    const px = x(i) / W * box.width;
+    tip.style.left = (px > box.width / 2 ? px - 170 : px + 10) + 'px';
+    tip.style.top = '8px';
+  };
+  const leave = () => { cross.style.display = tip.style.display = 'none'; };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', leave);
+  hit.addEventListener('touchmove', move, { passive: true });
+}

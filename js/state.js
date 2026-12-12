@@ -1,7 +1,7 @@
 // Estado do jogo: livro de movimentos (fonte de verdade), posições, resumos,
 // medalhas, espelho IBKR, exportar/importar.
 import { PRODUCTS, DEFAULT_SETTINGS, STORAGE_KEY, APP_VERSION, BADGES, CONCEPTS } from './config.js';
-import { priceAt, indicators, barOnOrAfter } from './market.js';
+import { priceAt, indicators, barOnOrAfter, lastDate } from './market.js';
 import { executionTarget } from './hours.js';
 
 export const today = () => {
@@ -283,27 +283,52 @@ export function years(k) {
   return [...ys].sort().reverse();
 }
 
-// Série semanal: valor total vs dinheiro que entrou (para o gráfico).
+// Série semanal do património (para o gráfico): carteira, cofre, investimentos (custo e valor)
+// e dinheiro que entrou. O último ponto é sempre hoje.
 export function history(k) {
   if (!k.ledger.length) return [];
-  const start = k.ledger[0].date, end = today();
+  const start = k.ledger.reduce((m, t) => t.date < m ? t.date : m, k.ledger[0].date), end = today();
   const out = [];
-  const d = new Date(start);
+  const d = new Date(start + 'T12:00:00Z');
   while (true) {
     const iso = d.toISOString().slice(0, 10);
-    const last = iso >= end;
-    const date = last ? end : iso;
+    const date = iso >= end ? end : iso;
+    const P = positions(k, date);
     let contrib = 0;
     for (const t of k.ledger) {
       if (t.date > date) continue;
       if (t.type === 'deposit') contrib += t.amount;
       if (t.type === 'withdraw') contrib -= t.amount;
     }
-    out.push({ date, value: round2(totalAt(k, date)), contrib: round2(contrib) });
-    if (last) break;
-    d.setDate(d.getDate() + 7);
+    const cofre = P.rows.find(r => r.pid === 'cofre');
+    const inv = P.rows.filter(r => r.pid !== 'cofre');
+    const invCost = inv.reduce((a, r) => a + r.cost, 0), invValue = inv.reduce((a, r) => a + r.value, 0);
+    out.push({ date, cash: round2(P.cash + P.queued), cofre: round2(cofre?.value || 0), invCost: round2(invCost),
+      invValue: round2(invValue), value: round2(P.total), contrib: round2(contrib) });
+    if (date === end) break;
+    d.setUTCDate(d.getUTCDate() + 7);
   }
   return out;
+}
+
+// ---------- Migrações ----------
+// v0.3: Tecnologia passou de QQQ para XLK. Ajusta as unidades para manter o valor atual.
+export function migrate() {
+  S.migrations ||= {};
+  if (S.migrations.techXLK) return false;
+  const has = S.kids.some(k => k.ledger.some(t => t.pid === 'tecnologia' && t.units));
+  if (!has) { S.migrations.techXLK = today(); save(); return false; }
+  const d = lastDate('XLK');
+  const q = d && priceAt('QQQ', d), x = d && priceAt('XLK', d); // mesma data para os dois
+  if (!q || !x) return false; // espera até haver dados dos dois
+  const f = q / x;
+  for (const k of S.kids) for (const t of k.ledger) {
+    if (t.pid !== 'tecnologia' || !t.units) continue;
+    t.units *= f; if (t.price) t.price /= f;
+  }
+  S.migrations.techXLK = today();
+  save();
+  return true;
 }
 
 // ---------- Medalhas ----------

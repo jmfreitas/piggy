@@ -1,8 +1,8 @@
 // Mealheiro Mágico — interface.
-import { PRODUCTS, INDICES, LEVELS, RISK, HORIZON, CONCEPTS, feeColor, APP_VERSION } from './config.js';
+import { PRODUCTS, INDICES, LEVELS, RISK, HORIZON, CONCEPTS, GROUPS, feeColor, APP_VERSION } from './config.js';
 import { loadMarket, marketDate, market, indicators, seriesSlice, TREND_INFO, ARROW_INFO, WEATHER_INFO, weeklyNews } from './market.js';
 import * as G from './state.js';
-import { sparkline, allocationBar, valueChart } from './charts.js';
+import { sparkline, allocationBar, patrimonyChart } from './charts.js';
 import { marketStatus, friendlyWhen } from './hours.js';
 
 const $ = s => document.querySelector(s);
@@ -74,6 +74,8 @@ function marketBadges(p, lvl = level()) {
   return s;
 }
 const availableProducts = (lvl = level()) => PRODUCTS.filter(p => p.minLevel <= lvl);
+const refLine = p => `<div class="ref">ref. ${p.ticker ? `<b>${esc(p.ticker)}</b> · ${esc(p.refName)}` : esc(p.refName)}</div>`;
+const unlocksHTML = lvl => `<div class="lvl-unlocks">${PRODUCTS.filter(p => p.minLevel === lvl).map(p => `<span>${p.icon} ${esc(p.name)}</span>`).join('')}</div>`;
 
 // ---------- Horário da bolsa e ordens ----------
 function marketChip(lvl = level()) {
@@ -194,18 +196,27 @@ function goalCard(k, P) {
 function investView() {
   const k = G.kid(); if (!k) return needKid();
   const lvl = k.level;
-  const cards = availableProducts(lvl).map(p => {
+  const card = p => {
     const spark = p.ticker && lvl >= 2 ? sparkline(seriesSlice(p.ticker, 126)) : '';
     const say = `${p.name}. ${p.kidText} ${RISK[p.risk].label}. ${HORIZON[p.horizon].kid}.`;
     return `<div class="card prod" style="--pc:${p.color}" data-go="#/produto/${p.id}">
       <div class="prod-head"><div class="icon-xl">${p.icon}</div><div style="flex:1"><div class="name">${esc(p.name)}</div>
-      <div class="small muted hide-l1">${esc(lvl >= 3 ? p.full : p.kidText)}</div></div>${lvl === 1 ? speakBtn(say) : ''}</div>
+      <div class="small muted hide-l1">${esc(lvl >= 3 ? p.full : p.kidText)}</div>${refLine(p)}</div>${lvl === 1 ? speakBtn(say) : ''}</div>
       <div class="badges">${riskBadge(p, lvl)}${horizonBadge(p, lvl)}${costBadge(p, lvl)}</div>
       <div class="badges">${marketBadges(p, lvl)}</div>${spark ? `<div>${spark} <span class="small muted">6 meses</span></div>` : ''}</div>`;
+  };
+  const avail = availableProducts(lvl);
+  const groups = GROUPS.map(g => {
+    const ps = avail.filter(p => p.group === g.id);
+    if (!ps.length) return '';
+    return `<h3 class="group-h"><span class="sw" style="background:${g.color}"></span>${g.icon} ${esc(g.name)}</h3><div class="grid">${ps.map(card).join('')}</div>`;
   }).join('');
+  const next = Object.values(LEVELS).filter(l => l.id > lvl).map(l =>
+    `<div class="card locked"><b>🔒 No nível ${l.icon} ${l.name}</b> <span class="small muted">(${l.ages} anos)</span>${unlocksHTML(l.id)}</div>`).join('');
   view.innerHTML = `<div class="row between"><h2>🌱 Onde vai viver o teu dinheiro?</h2>${speakBtn('Onde vai viver o teu dinheiro? Toca num para saber mais.')}</div>
     <div class="badges" style="margin-bottom:10px">${marketChip(lvl)}</div>
-    <p class="muted hide-l1">Toca num investimento para ver mais e escolher quanto pôr.</p><div class="grid">${cards}</div>`;
+    <p class="muted hide-l1">Toca num investimento para ver mais e escolher quanto pôr.</p>${groups}
+    ${next ? `<h3 class="group-h">✨ Ainda por desbloquear</h3>${next}` : ''}`;
   view.querySelectorAll('[data-go]').forEach(el => el.onclick = () => location.hash = el.dataset.go);
   if (lvl >= 2) learnOn('level2');
 }
@@ -225,7 +236,7 @@ function productView(pid) {
   view.innerHTML = `
     <a href="#/investir" class="small">← voltar</a>
     <div class="card prod" style="--pc:${p.color};cursor:default"><div class="prod-head"><div class="icon-xl">${p.icon}</div>
-      <div style="flex:1"><h2>${esc(p.name)}</h2><div class="small muted">${esc(p.full)}</div></div>${speakBtn(say)}</div>
+      <div style="flex:1"><h2>${esc(p.name)}</h2><div class="small muted">${esc(p.full)}</div>${refLine(p)}</div>${speakBtn(say)}</div>
       <p class="hide-l1">${esc(p.kidText)}</p>
       <div class="badges">${riskBadge(p, lvl)}${horizonBadge(p, lvl)}${costBadge(p, lvl)}</div>
       <div class="badges">${marketBadges(p, lvl)}</div>
@@ -361,13 +372,13 @@ function summaryView() {
   const medals = G.badges(k).map(b => `<div class="medal ${b.got ? '' : 'off'}"><div class="i">${b.icon}</div><b>${b.name}</b><div class="small muted">${b.desc}</div></div>`).join('');
   view.innerHTML = `<h2>📊 Resumo</h2>
     <div class="card"><h3>Visão geral</h3><div class="big-num">${money(P.total)}</div>${allocationBar(parts, v => money(v))}</div>
-    <div class="card only-l23"><h3>Evolução</h3><div id="vc"></div></div>
+    <div class="card"><h3>📈 Evolução do património</h3><p class="small muted hide-l1">Carteira, cofre e investimentos, com o ganho ou a perda por cima. A linha tracejada é o dinheiro que puseste.</p><div id="vc"></div></div>
     <div class="row wrap"><label class="f" for="yr">Ano:</label><select id="yr" class="f" style="width:auto">${ys.map(y => `<option ${y === yr ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     ${kv(sY, `📅 Resumo de ${yr}`)}${kv(sT, '🏁 Desde o início')}
     <div class="card"><h3>🏅 Medalhas</h3><div class="badges-grid">${medals}</div><p class="small muted hide-l1">As medalhas premeiam poupar, ter paciência e diversificar — nunca mexer muito.</p></div>
     <div class="card only-l3"><h3>Movimentos</h3><div class="table-scroll"><table class="data"><tr><th>Data</th><th>Movimento</th><th class="n">Valor</th></tr>
       ${[...k.ledger].reverse().slice(0, 60).map(t => `<tr><td>${datePT(t.date)}</td><td>${txLabel(t)}</td><td class="n">${money(t.amount ?? t.net)}</td></tr>`).join('')}</table></div></div>`;
-  if (lvl >= 2) valueChart($('#vc'), G.history(k), money);
+  patrimonyChart($('#vc'), G.history(k), money);
   $('#yr').onchange = e => { summaryView.year = e.target.value; summaryView(); };
   if (lvl >= 3) learnOn('level3');
 }
@@ -408,7 +419,7 @@ function parentView() {
   if (!parentUnlocked) return parentGate();
   const S = G.state(), s = S.settings;
   const kidsHTML = S.kids.map(k => `<div class="pos"><div class="icon-l">${k.avatar}</div><div class="info"><b>${esc(k.name)}</b>
-      <div class="small muted">${LEVELS[k.level].icon} ${LEVELS[k.level].name} (${LEVELS[k.level].ages}) · ${money(G.positions(k).total)}</div></div>
+      <div class="small muted">${LEVELS[k.level].icon} ${LEVELS[k.level].name} (${LEVELS[k.level].ages}) · ${money(G.positions(k).total)}${LEVELS[k.level + 1] ? ` · próximo nível desbloqueia ${PRODUCTS.filter(p => p.minLevel === k.level + 1).map(p => p.icon).join(' ')}` : ''}</div></div>
       <button class="btn secondary" data-edit="${k.id}">Editar</button></div>`).join('') || '<p class="muted">Ainda não há jogadores.</p>';
   const pend = S.mirror.filter(m => m.status === 'pendente').length; // canceladas não contam
   view.innerHTML = `<div class="row between"><h2>👪 Área dos pais</h2><button class="btn ghost" id="lock">🔒 Sair</button></div>
@@ -474,10 +485,15 @@ function kidEditor(k = null) {
   modal(`<h2>${k ? 'Editar' : 'Novo'} jogador</h2>
     <label class="f">Nome</label><input class="f" id="kn" value="${esc(k?.name || '')}">
     <label class="f">Avatar</label><div class="avatars">${AVATARS.map(a => `<button data-av="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
-    <label class="f">Nível</label><select class="f" id="kl">${Object.values(LEVELS).map(l => `<option value="${l.id}" ${(k?.level || 1) === l.id ? 'selected' : ''}>${l.icon} ${l.name} — ${l.ages} anos: ${l.desc}</option>`).join('')}</select>
+    <label class="f">Nível</label><select class="f" id="kl">${Object.values(LEVELS).map(l => `<option value="${l.id}" ${(k?.level || 1) === l.id ? 'selected' : ''}>${l.icon} ${l.name} — ${l.ages} anos</option>`).join('')}</select>
+    <div id="klInfo" class="small"></div>
     <label class="f">🎯 Meta (opcional)</label><div class="row"><input class="f" id="gn" placeholder="ex.: Bicicleta" value="${esc(k?.goal?.name || '')}"><input class="f" id="ga" type="number" placeholder="€" style="max-width:110px" value="${k?.goal?.amount || ''}"></div>
     <div class="btn-row"><button class="btn" id="ok">Guardar</button>${k ? '<button class="btn danger" id="del">Apagar</button>' : ''}<button class="btn ghost" data-close>Cancelar</button></div>`, d => {
     d.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { av = b.dataset.av; d.querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); });
+    const kl = d.querySelector('#kl'), info = d.querySelector('#klInfo');
+    const showLvl = () => { const n = Number(kl.value);
+      info.innerHTML = `<p class="muted">${esc(LEVELS[n].desc)}</p>` + Object.values(LEVELS).filter(l => l.id <= n).map(l => `<div><b>${l.icon} ${l.name}:</b>${unlocksHTML(l.id)}</div>`).join(''); };
+    kl.onchange = showLvl; showLvl();
     d.querySelector('#ok').onclick = () => {
       const name = d.querySelector('#kn').value.trim(); if (!name) return toast('Falta o nome');
       const goal = d.querySelector('#gn').value.trim() && Number(d.querySelector('#ga').value) > 0 ? { name: d.querySelector('#gn').value.trim(), amount: Number(d.querySelector('#ga').value) } : null;
@@ -513,6 +529,7 @@ window.addEventListener('hashchange', () => { window.scrollTo(0, 0); route(); })
   G.load();
   view.innerHTML = '<p class="muted">A carregar…</p>';
   await loadMarket(G.settings().dataUrl);
+  if (G.migrate()) console.info('Migração Tecnologia QQQ → XLK aplicada');
   const filled = G.settleAll();
   route();
   const mine = filled[G.state().activeKidId];

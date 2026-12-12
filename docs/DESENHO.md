@@ -1,4 +1,4 @@
-# Mealheiro Mágico — desenho do jogo (v0.2)
+# Mealheiro Mágico — desenho do jogo (v0.3)
 
 Jogo de literacia financeira para crianças dos **6 aos 12 anos**. É um mealheiro digital: quando o dinheiro chega, a criança escolhe **onde ele vai viver**. Cada opção tem risco, prazo e custos diferentes, e o valor acompanha o **mercado real dos EUA** (S&P 500 e NASDAQ).
 
@@ -25,22 +25,36 @@ Pais ──depósito──▶ 👛 Carteira (conta corrente, 0%)
 - **Resgatar**: vende ¼, ½, tudo ou uma percentagem (nível 3). Antes de confirmar aparece a conta toda: vale agora, puseste, ganho/perda, custo de resgate, imposto e o que vai para a carteira.
 - **Cofre**: juro composto diário à taxa definida pelos pais. A taxa fica guardada com histórico, por isso mudá-la não altera juros passados. O imposto aplica-se aos juros quando se resgata.
 
-## 3. Produtos e referências de mercado
+## 3. Produtos e referências de mercado (v0.3)
 
-| Produto | Ícone | Ref. de preço (EUA) | Sugestão UCITS p/ IBKR* | Risco | Prazo | Nível |
+Cada cartão mostra a referência de forma discreta (ex.: “ref. **XLK** · Technology Select Sector SPDR”). No ecrã Investir, os produtos aparecem agrupados (as cores dos grupos foram validadas para daltonismo). No fim da página há a lista “Ainda por desbloquear”, com o que cada nível acima traz.
+
+| Nível | Grupo | Produto | Ref. (EUA) | Sugestão UCITS p/ IBKR* | Risco | Prazo |
 |---|---|---|---|---|---|---|
-| Cofre | 🐷 | taxa fixa (pais) | depósito/conta poupança | 0 Sem risco | Curto | 1 |
-| Empréstimos ao Estado | 🛡️ | SHY (Treasuries 1–3a) | IBTS | 1 Pouco | Curto | 2 |
-| As 500 grandes | 🏙️ | SPY (S&P 500) | CSPX / VUAA | 2 Médio | Longo | 1 |
-| Tecnologia | 💻 | QQQ (NASDAQ-100) | EQQQ / CNDX | 3 Alto | Longo | 1 |
-| Casas e prédios | 🏠 | VNQ (REITs EUA) | IUSP | 3 Alto | Longo | 2 |
-| Ouro | 🥇 | GLD | SGLN / IGLN | 2 Médio | Médio | 2 |
-| Saúde | 💊 | XLV | IUHC | 2 Médio | Longo | 2 |
-| Energia | ⚡ | XLE | IUES | 3 Alto | Médio | 3 |
+| 1 | 🛡️ Seguro | 🐷 Cofre | taxa dos pais | depósito | 0 | Curto |
+| 1 | 🌍 Base | 🏙️ As 500 grandes | SPY | CSPX / VUAA | 2 | Longo |
+| 1 | 🏘️ Setores | 💻 Tecnologia | **XLK** (antes QQQ) | IUIT | 3 | Longo |
+| 1 | 🏘️ Setores | 💊 Saúde | XLV | IUHC | 2 | Longo |
+| 2 | 🛡️ Seguro | 📜 Empréstimos ao Estado | SHY | IBTS | 1 | Curto |
+| 2 | 🌍 Base | 🌍 O mundo todo | ACWI | SSAC (confirmar) | 2 | Longo |
+| 2 | 🏘️ Setores | 🛍️ Marcas e lojas | XLY | IUCD (confirmar) | 3 | Longo |
+| 2 | 🏘️ Setores | 🛒 Supermercado | XLP | IUCS (confirmar) | 2 | Longo |
+| 2 | 🏘️ Setores | 🎮 Internet e vídeos | XLC | IUCM | 3 | Longo |
+| 2 | 🏘️ Setores | 🏠 Casas e prédios | VNQ | IUSP | 3 | Longo |
+| 2 | ⛏️ Metais | 🥇 Ouro | GLD | SGLN / IGLN (ETC) | 2 | Médio |
+| 2 | ⛏️ Metais | 🥈 Prata | SLV | PHAG (ETC, confirmar) | 4 | Médio |
+| 2 | ⛏️ Metais | ⛏️ Minas | PICK | a definir | 4 | Médio |
+| 2 | 🚀 Futuro | 🛰️ Espaço | UFO | JEDI | 4 | Longo |
+| 3 | 🏘️ Setores | ⚡ Energia | XLE | IUES | 3 | Médio |
+| 3 | 🏘️ Setores | 🏦 Bancos | XLF | IUFS (confirmar) | 3 | Longo |
+| 3 | 🏘️ Setores | 💡 Água e luz | XLU | IUUS (confirmar) | 2 | Longo |
+| 3 | 🏘️ Setores | 🏭 Fábricas e transportes | XLI | IUIS | 2 | Longo |
+| 3 | 🚀 Futuro | 🔌 Chips | SMH | SMH / VVSM (confirmar) | 4 | Longo |
+| 3 | 🚀 Futuro | ⚛️ Computação quântica | QTUM | QNTM | 4 | Longo |
 
-Painel “O mercado”: **^GSPC** (S&P 500) e **^IXIC** (NASDAQ Composite).
+Painel “O mercado”: **^GSPC** (S&P 500) e **^IXIC** (NASDAQ Composite). O QQQ continua nos dados apenas para a migração da Tecnologia: na primeira abertura da v0.3, as posições antigas em Tecnologia são convertidas de QQQ para XLK sem alterar o valor atual.
 
-\* Quem vive na UE normalmente não consegue comprar ETFs domiciliados nos EUA (falta-lhes o KID exigido pelo PRIIPs). As sugestões UCITS são pontos de partida: confirma ticker, bolsa, moeda e custos na IBKR antes de usar. Para mudar a referência de um setor, edita `ticker`/`ucits` em `js/config.js`. O script de dados lê os tickers desse mesmo ficheiro.
+\* Quem vive na UE normalmente não consegue comprar ETFs domiciliados nos EUA (falta-lhes o KID exigido pelo PRIIPs). As sugestões marcadas “(confirmar)” não foram verificadas: confirma ticker, bolsa, moeda e custos na IBKR antes de usar. Para mudar a referência de um setor, edita `PRODUCTS` em `js/config.js`. O script de dados lê os tickers desse mesmo ficheiro.
 
 ### Porquê setores e não ações individuais
 Para crianças desta idade, “Tecnologia” ou “Casas” faz sentido; “NVDA” não. Um ETF por setor também simplifica o espelho na IBKR (uma ordem por decisão) e já traz diversificação. Mais tarde (12+) pode existir um modo “olhar lá para dentro”, que mostra as maiores empresas de cada cesto.
@@ -62,11 +76,11 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 
 | | 🌱 Semente (6–7) | 🌿 Rebento (8–9) | 🌳 Árvore (10–12) |
 |---|---|---|---|
-| Produtos | Cofre, S&P 500, Tecnologia | + Obrigações, Casas, Ouro, Saúde | + Energia |
+| Produtos | Cofre, S&P 500, Tecnologia, Saúde | + Obrigações, Mundo, Marcas, Supermercado, Internet, Casas, Ouro, Prata, Minas, Espaço | + Energia, Bancos, Água e luz, Indústria, Chips, Quântica |
 | Texto | Quase nenhum; 🔊 | Frases curtas | Detalhe, % e termos certos |
 | Indicadores | Cor do risco, prazo, 🐂/🐻, ☀️/⛈️ | + palavras, custos por cor, mini-gráfico de 6 meses | + %, volatilidade, máximo de 52 semanas, imposto |
 | Resgate | ¼ ½ Tudo; mostra quanto recebe | + custo e imposto | + percentagem livre |
-| Resumo | Visão geral | + gráfico de evolução | + lista de movimentos e ganho realizado |
+| Resumo | Visão geral + gráfico do património | igual | + lista de movimentos e ganho realizado |
 | Jornal | — | Factos simples | Factos com % |
 
 ## 6. Ecrãs
@@ -74,7 +88,7 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 - **🏠 Início**: carteira (gastar/investir), os meus investimentos (ganho ▲/▼), meta opcional.
 - **🌱 Investir**: cartões por setor com todos os indicadores; ao tocar abre o detalhe, “Pôr dinheiro” com moedas (+1 +2 +5 +10 +20, ½, Tudo) e “Resgatar”.
 - **📈 Mercado**: S&P 500 e NASDAQ, tabela por setor, Jornal da semana com a nota dos pais.
-- **📊 Resumo**: visão geral (distribuição), evolução (valor vs. dinheiro que entrou), resumo do ano (escolher o ano), resumo desde o início, medalhas, movimentos.
+- **📊 Resumo**: visão geral (distribuição); gráfico do património (áreas empilhadas: carteira, cofre e investido ao custo, com uma faixa de ganho ▲ ou perda ▼ por cima e a linha do dinheiro que entrou; tem tooltip e tabela); resumo do ano (escolher o ano), resumo desde o início, medalhas, movimentos.
 - **💡 Aprender**: os 13 cartões; os de níveis acima aparecem bloqueados.
 - **🔒 Pais** (código local): jogadores e níveis, depósitos e levantamentos, Espelho IBKR (pendente/feito, CSV), regras (taxa do cofre, imposto, comissões, dias de espera, voz, nota do jornal, URL dos dados), exportar/importar, apagar.
 
@@ -112,6 +126,8 @@ Investir e resgatar em produtos de bolsa já não acontece no momento: cria uma 
 ## 10. Backlog
 
 ### B1 — Progressão entre níveis (a definir)
+> Nota v0.3: o catálogo atual por nível está na secção 3. A proposta de 5 degraus abaixo redistribui-o (por exemplo, Metais e Espaço no degrau 3, Chips e Quântica no degrau 4 ou 5).
+
 Hoje há 3 níveis escolhidos pelos pais com base na idade. Proposta: passar a **5 degraus**. A idade dá o mínimo e a criança sobe ao **demonstrar que percebeu**, nunca por ter ganho dinheiro. A subida é aprovada pelos pais (pode ser um pequeno momento de celebração).
 
 | Degrau | Idade mín. | O que desbloqueia | Critérios para subir (proposta) |

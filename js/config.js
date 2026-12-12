@@ -1,13 +1,13 @@
 // Configuração do jogo: produtos, níveis, conceitos e limiares dos indicadores.
 // Tudo o que é "regra do jogo" vive aqui, para ser fácil de afinar.
 
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.3.0';
 export const STORAGE_KEY = 'kmg.v1';
 
 // Níveis por idade (definidos pelos pais, não inferidos).
 export const LEVELS = {
   1: { id: 1, name: 'Semente', icon: '🌱', ages: '6–7', desc: 'Só ícones, cores e moedas. Leitura em voz alta.' },
-  2: { id: 2, name: 'Rebento', icon: '🌿', ages: '8–9', desc: 'Todos os setores, frases curtas, tendência e “tempo”.' },
+  2: { id: 2, name: 'Rebento', icon: '🌿', ages: '8–9', desc: 'Mais setores, metais e espaço; frases curtas, tendência e “tempo”.' },
   3: { id: 3, name: 'Árvore',  icon: '🌳', ages: '10–12', desc: 'Percentagens, gráficos, custos e impostos detalhados.' },
 };
 
@@ -27,61 +27,90 @@ export const HORIZON = {
   longo: { label: 'Longo prazo', kid: 'Muito tempo', icon: '🌳', hint: 'mais de 5 anos' },
 };
 
-// Produtos. `ticker` = referência US usada para os preços do jogo (S&P 500 / NASDAQ).
-// `ucits` = sugestão de equivalente UCITS para a conta IBKR (investidores na UE
-// normalmente não conseguem comprar ETFs americanos por falta de KID/PRIIPs).
-// As sugestões UCITS são indicativas: confirmar ticker, bolsa e moeda antes de usar.
-// `minLevel` = a partir de que nível o produto aparece.
-export const PRODUCTS = [
-  {
-    id: 'cofre', icon: '🐷', name: 'Cofre', full: 'Depósito (taxa fixa)',
-    kidText: 'Guarda o dinheiro e ganha um bocadinho todos os dias. Nunca desce.',
-    ticker: null, ucits: 'Depósito/conta poupança', risk: 0, horizon: 'curto',
-    fee: 0, minLevel: 1, color: '#f47230',
-  },
-  {
-    id: 'obrigacoes', icon: '🛡️', name: 'Empréstimos ao Estado', full: 'Obrigações do Tesouro EUA 1–3 anos',
-    kidText: 'Emprestas dinheiro a um país e ele devolve com juros. Mexe pouco.',
-    ticker: 'SHY', ucits: 'IBTS (iShares $ Treasury 1-3yr)', risk: 1, horizon: 'curto',
-    fee: 0.5, minLevel: 2, color: '#257de0',
-  },
-  {
-    id: 'sp500', icon: '🏙️', name: 'As 500 grandes', full: 'S&P 500 — 500 maiores empresas dos EUA',
-    kidText: 'Um bocadinho de 500 empresas grandes ao mesmo tempo.',
-    ticker: 'SPY', ucits: 'CSPX / VUAA (S&P 500)', risk: 2, horizon: 'longo',
-    fee: 0.5, minLevel: 1, color: '#6a4ce2',
-  },
-  {
-    id: 'tecnologia', icon: '💻', name: 'Tecnologia', full: 'NASDAQ-100 — tecnologia e inovação',
-    kidText: 'Empresas de computadores, telemóveis e internet. Pode subir e descer muito.',
-    ticker: 'QQQ', ucits: 'EQQQ / CNDX (NASDAQ-100)', risk: 3, horizon: 'longo',
-    fee: 0.5, minLevel: 1, color: '#00b894',
-  },
-  {
-    id: 'casas', icon: '🏠', name: 'Casas e prédios', full: 'Imobiliário (REITs EUA)',
-    kidText: 'Empresas donas de casas, escritórios e armazéns que recebem rendas.',
-    ticker: 'VNQ', ucits: 'IUSP (US Property Yield)', risk: 3, horizon: 'longo',
-    fee: 0.5, minLevel: 2, color: '#ee7fac',
-  },
-  {
-    id: 'ouro', icon: '🥇', name: 'Ouro', full: 'Ouro físico (metais preciosos)',
-    kidText: 'Ouro guardado num cofre. Muitas vezes sobe quando as pessoas têm medo.',
-    ticker: 'GLD', ucits: 'SGLN / IGLN (ETC ouro físico)', risk: 2, horizon: 'medio',
-    fee: 0.5, minLevel: 2, color: '#d28e05',
-  },
-  {
-    id: 'saude', icon: '💊', name: 'Saúde', full: 'Setor da saúde (S&P 500 Health Care)',
-    kidText: 'Empresas de medicamentos, hospitais e aparelhos médicos.',
-    ticker: 'XLV', ucits: 'IUHC (S&P 500 Health Care)', risk: 2, horizon: 'longo',
-    fee: 0.5, minLevel: 2, color: '#008a17',
-  },
-  {
-    id: 'energia', icon: '⚡', name: 'Energia', full: 'Setor da energia (S&P 500 Energy)',
-    kidText: 'Petróleo, gás e eletricidade. O preço muda com o que se passa no mundo.',
-    ticker: 'XLE', ucits: 'IUES (S&P 500 Energy)', risk: 3, horizon: 'medio',
-    fee: 0.5, minLevel: 3, color: '#ec4647',
-  },
+// Grupos (cor = identidade do grupo; ordem validada para daltonismo).
+export const GROUPS = [
+  { id: 'seguro',  icon: '🛡️', name: 'Guardar com segurança', color: '#008a17' },
+  { id: 'base',    icon: '🌍', name: 'Um bocadinho de tudo',  color: '#257de0' },
+  { id: 'metais',  icon: '⛏️', name: 'Metais',               color: '#d28e05' },
+  { id: 'setores', icon: '🏘️', name: 'Setores',              color: '#6a4ce2' },
+  { id: 'futuro',  icon: '🚀', name: 'Futuro',               color: '#ee7fac' },
 ];
+export const group = id => GROUPS.find(g => g.id === id);
+
+// Produtos. `ticker` = ETF de referência (EUA) usado para os preços do jogo; `refName` = nome
+// do índice/fundo, mostrado de forma discreta para transparência.
+// `ucits` = sugestão de equivalente UCITS para a conta IBKR (investidores na UE normalmente não
+// conseguem comprar ETFs dos EUA por falta de KID/PRIIPs). “(confirmar)” = não verificado.
+// `minLevel` = a partir de que nível o produto aparece.
+const P = (o) => ({ fee: 0.5, ...o, color: group(o.group).color });
+export const PRODUCTS = [
+  // ---- Nível 1
+  P({ id: 'cofre', group: 'seguro', icon: '🐷', name: 'Cofre', full: 'Depósito (taxa fixa)',
+    kidText: 'Guarda o dinheiro e ganha um bocadinho todos os dias. Nunca desce.',
+    ticker: null, refName: 'Taxa definida pelos pais', ucits: 'Depósito/conta poupança', risk: 0, horizon: 'curto', fee: 0, minLevel: 1 }),
+  P({ id: 'sp500', group: 'base', icon: '🏙️', name: 'As 500 grandes', full: 'S&P 500 — 500 maiores empresas dos EUA',
+    kidText: 'Um bocadinho de 500 empresas grandes ao mesmo tempo.',
+    ticker: 'SPY', refName: 'SPDR S&P 500', ucits: 'CSPX / VUAA', risk: 2, horizon: 'longo', minLevel: 1 }),
+  P({ id: 'tecnologia', group: 'setores', icon: '💻', name: 'Tecnologia', full: 'Setor da tecnologia (S&P 500 Information Technology)',
+    kidText: 'Empresas de computadores, telemóveis e programas. Pode subir e descer muito.',
+    ticker: 'XLK', refName: 'Technology Select Sector SPDR', ucits: 'IUIT', risk: 3, horizon: 'longo', minLevel: 1 }),
+  P({ id: 'saude', group: 'setores', icon: '💊', name: 'Saúde', full: 'Setor da saúde (S&P 500 Health Care)',
+    kidText: 'Empresas de medicamentos, hospitais e aparelhos médicos.',
+    ticker: 'XLV', refName: 'Health Care Select Sector SPDR', ucits: 'IUHC', risk: 2, horizon: 'longo', minLevel: 1 }),
+  // ---- Nível 2
+  P({ id: 'obrigacoes', group: 'seguro', icon: '📜', name: 'Empréstimos ao Estado', full: 'Obrigações do Tesouro EUA 1–3 anos',
+    kidText: 'Emprestas dinheiro a um país e ele devolve com juros. Mexe pouco.',
+    ticker: 'SHY', refName: 'iShares 1-3 Year Treasury Bond', ucits: 'IBTS', risk: 1, horizon: 'curto', minLevel: 2 }),
+  P({ id: 'mundo', group: 'base', icon: '🌍', name: 'O mundo todo', full: 'Ações de todo o mundo (MSCI ACWI)',
+    kidText: 'Milhares de empresas de muitos países. Não é só a América!',
+    ticker: 'ACWI', refName: 'iShares MSCI ACWI', ucits: 'SSAC (confirmar)', risk: 2, horizon: 'longo', minLevel: 2 }),
+  P({ id: 'marcas', group: 'setores', icon: '🛍️', name: 'Marcas e lojas', full: 'Consumo (S&P 500 Consumer Discretionary)',
+    kidText: 'Lojas online, carros, restaurantes e marcas que conheces.',
+    ticker: 'XLY', refName: 'Consumer Discretionary Select Sector SPDR', ucits: 'IUCD (confirmar)', risk: 3, horizon: 'longo', minLevel: 2 }),
+  P({ id: 'supermercado', group: 'setores', icon: '🛒', name: 'Supermercado', full: 'Bens essenciais (S&P 500 Consumer Staples)',
+    kidText: 'Comida, bebidas e coisas de casa. As pessoas compram sempre, até em crise.',
+    ticker: 'XLP', refName: 'Consumer Staples Select Sector SPDR', ucits: 'IUCS (confirmar)', risk: 2, horizon: 'longo', minLevel: 2 }),
+  P({ id: 'internet', group: 'setores', icon: '🎮', name: 'Internet e vídeos', full: 'Comunicações (S&P 500 Communication Services)',
+    kidText: 'Vídeos, redes sociais, jogos e telecomunicações.',
+    ticker: 'XLC', refName: 'Communication Services Select Sector SPDR', ucits: 'IUCM', risk: 3, horizon: 'longo', minLevel: 2 }),
+  P({ id: 'casas', group: 'setores', icon: '🏠', name: 'Casas e prédios', full: 'Imobiliário (REITs EUA)',
+    kidText: 'Empresas donas de casas, escritórios e armazéns que recebem rendas.',
+    ticker: 'VNQ', refName: 'Vanguard Real Estate', ucits: 'IUSP', risk: 3, horizon: 'longo', minLevel: 2 }),
+  P({ id: 'ouro', group: 'metais', icon: '🥇', name: 'Ouro', full: 'Ouro físico',
+    kidText: 'Ouro guardado num cofre. Muitas vezes sobe quando as pessoas têm medo.',
+    ticker: 'GLD', refName: 'SPDR Gold Shares', ucits: 'SGLN / IGLN (ETC)', risk: 2, horizon: 'medio', minLevel: 2 }),
+  P({ id: 'prata', group: 'metais', icon: '🥈', name: 'Prata', full: 'Prata física',
+    kidText: 'Prata guardada num cofre. Usa-se em joias e em painéis solares. Salta muito!',
+    ticker: 'SLV', refName: 'iShares Silver Trust', ucits: 'PHAG (ETC, confirmar)', risk: 4, horizon: 'medio', minLevel: 2 }),
+  P({ id: 'mineracao', group: 'metais', icon: '⛏️', name: 'Minas', full: 'Empresas de mineração (cobre, ferro, alumínio…)',
+    kidText: 'Empresas que tiram metais da terra: cobre, ferro, lítio para baterias.',
+    ticker: 'PICK', refName: 'iShares MSCI Global Metals & Mining Producers', ucits: 'a definir (confirmar)', risk: 4, horizon: 'medio', minLevel: 2 }),
+  P({ id: 'espaco', group: 'futuro', icon: '🛰️', name: 'Espaço', full: 'Economia do espaço (satélites, foguetões)',
+    kidText: 'Satélites, foguetões e viagens ao espaço. Muito novo, muito incerto.',
+    ticker: 'UFO', refName: 'Procure Space ETF', ucits: 'JEDI (VanEck Space Innovators)', risk: 4, horizon: 'longo', minLevel: 2 }),
+  // ---- Nível 3
+  P({ id: 'energia', group: 'setores', icon: '⚡', name: 'Energia', full: 'Setor da energia (S&P 500 Energy)',
+    kidText: 'Petróleo, gás e eletricidade. O preço muda com o que se passa no mundo.',
+    ticker: 'XLE', refName: 'Energy Select Sector SPDR', ucits: 'IUES', risk: 3, horizon: 'medio', minLevel: 3 }),
+  P({ id: 'bancos', group: 'setores', icon: '🏦', name: 'Bancos', full: 'Setor financeiro (S&P 500 Financials)',
+    kidText: 'Bancos e seguradoras. Usam o dinheiro dos depósitos para emprestar.',
+    ticker: 'XLF', refName: 'Financial Select Sector SPDR', ucits: 'IUFS (confirmar)', risk: 3, horizon: 'longo', minLevel: 3 }),
+  P({ id: 'agualuz', group: 'setores', icon: '💡', name: 'Água e luz', full: 'Serviços públicos (S&P 500 Utilities)',
+    kidText: 'Empresas que levam água e eletricidade às casas. Costumam ser calmas.',
+    ticker: 'XLU', refName: 'Utilities Select Sector SPDR', ucits: 'IUUS (confirmar)', risk: 2, horizon: 'longo', minLevel: 3 }),
+  P({ id: 'industria', group: 'setores', icon: '🏭', name: 'Fábricas e transportes', full: 'Indústria (S&P 500 Industrials)',
+    kidText: 'Aviões, comboios, máquinas e fábricas.',
+    ticker: 'XLI', refName: 'Industrial Select Sector SPDR', ucits: 'IUIS', risk: 2, horizon: 'longo', minLevel: 3 }),
+  P({ id: 'chips', group: 'futuro', icon: '🔌', name: 'Chips', full: 'Semicondutores',
+    kidText: 'Os chips que fazem funcionar computadores, telemóveis e a inteligência artificial.',
+    ticker: 'SMH', refName: 'VanEck Semiconductor ETF', ucits: 'SMH / VVSM (confirmar)', risk: 4, horizon: 'longo', minLevel: 3 }),
+  P({ id: 'quantica', group: 'futuro', icon: '⚛️', name: 'Computação quântica', full: 'Computação quântica e tecnologias de fronteira',
+    kidText: 'Computadores de um tipo novo, ainda em invenção. Pode dar muito ou nada.',
+    ticker: 'QTUM', refName: 'Defiance Quantum ETF', ucits: 'QNTM (VanEck Quantum Computing)', risk: 4, horizon: 'longo', minLevel: 3 }),
+];
+
+// Tickers só usados para migrações (ex.: Tecnologia era QQQ até à v0.3).
+export const EXTRA_TICKERS = [{ ticker: 'QQQ' }];
 
 // Índices de referência para o painel "O mercado".
 export const INDICES = [
