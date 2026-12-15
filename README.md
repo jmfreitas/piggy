@@ -39,6 +39,13 @@ python3 -m http.server 8000
 # abrir http://localhost:8000
 ```
 
+## Instalar como app
+
+- **Android / Chrome / Edge:** toca em **Instalar** na barra do topo (ou em 🔒 Pais → “📲 Instalar no ecrã principal”).
+- **iPhone / iPad:** no Safari, **Partilhar ⬆️ → Adicionar ao ecrã principal**.
+- Num dispositivo novo, a app começa vazia: usa **“⬆️ Já tenho um jogo guardado”** no ecrã de boas-vindas para importar a cópia exportada.
+- Quando sai uma versão nova, aparece **“✨ Atualizar”** no topo.
+
 ## Primeiros passos no jogo
 
 1. 🔒 **Pais** → escolher código → **Novo jogador** (nome, avatar, nível 🪙 Aprendiz / 💼 Investidor / 📊 Analista, meta opcional).

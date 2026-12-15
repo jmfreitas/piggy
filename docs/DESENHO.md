@@ -1,4 +1,4 @@
-# Mealheiro Mágico — desenho do jogo (v0.3)
+# Mealheiro Mágico — desenho do jogo (v0.4)
 
 Jogo de literacia financeira para crianças dos **6 aos 12 anos**. É um mealheiro digital: quando o dinheiro chega, a criança escolhe **onde ele vai viver**. Cada opção tem risco, prazo e custos diferentes, e o valor acompanha o **mercado real dos EUA** (S&P 500 e NASDAQ).
 
@@ -124,7 +124,18 @@ Investir e resgatar em produtos de bolsa já não acontece no momento: cria uma 
 - **Indicador:** 🌞/🌙 no nível 1; 🟢 “Bolsa aberta · fecha hoje às 21:00” ou 🔴 “Bolsa fechada · abre segunda às 14:30” (hora local) nos outros níveis. Há um cartão Aprende novo, “Horário da bolsa”.
 - **Espelho IBKR:** cada ordem indica se o jogo a executa na abertura ou no fecho, e quando. Para o preço real ficar parecido com o do jogo, podem usar-se ordens de leilão (*market-on-open* / *market-on-close*). Atenção: os ETFs UCITS negoceiam em bolsas europeias, com horários e leilões diferentes dos da NYSE, por isso a correspondência nunca vai ser exata.
 
-## 10. Backlog
+## 10. Instalação como app (v0.4)
+
+- **Chrome/Edge (Android e computador):** quando o browser indica que a app pode ser instalada, aparece uma barra discreta “📲 Instala o Mealheiro…” com o botão **Instalar** (pode fechar-se com ✖ e não volta a aparecer). O mesmo botão está sempre disponível no cartão “📲 Instalar no ecrã principal” da área dos pais e no ecrã de boas-vindas.
+- **iPhone/iPad:** o Safari não tem instalação automática, por isso a app mostra os passos: **Partilhar ⬆️ → Adicionar ao ecrã principal ➕**. Tem ícone próprio (`apple-touch-icon`, 180 px) e abre em ecrã inteiro.
+- **Outros browsers:** instruções para usar o menu do browser.
+- **Já instalada:** a barra desaparece e o cartão mostra “✅ Já estás a usar a app instalada”.
+- **Dispositivo novo:** a app instalada começa vazia, porque os dados ficam no browser. O ecrã de boas-vindas tem **“⬆️ Já tenho um jogo guardado”** para importar a cópia exportada, sem ser preciso criar código primeiro.
+- **Versões novas:** o service worker novo fica à espera e a app mostra **“✨ Há uma versão nova do Mealheiro. Atualizar”**. Assim nunca se misturam ficheiros de versões diferentes. A app procura atualizações sempre que volta ao ecrã.
+- **Manifesto:** `id`, descrição, categorias, atalhos (Investir, Resumo, Área dos pais, num toque longo no ícone) e capturas de ecrã para a janela de instalação mais completa (Android/Chrome).
+- **Nota de transição:** quem tem a v0.3 instalada recebe a v0.4 depois de fechar e voltar a abrir a app uma vez. A partir daí, as atualizações seguintes aparecem com o botão “Atualizar”.
+
+## 11. Backlog
 
 ### B1 — Progressão entre níveis (a definir)
 > Nota v0.3: o catálogo atual por nível está na secção 3. A proposta de 5 degraus abaixo redistribui-o (por exemplo, Metais no degrau 3, Espaço, Chips, IA e Quântica no degrau 4 ou 5).

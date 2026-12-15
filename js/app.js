@@ -4,6 +4,7 @@ import { loadMarket, marketDate, market, indicators, seriesSlice, TREND_INFO, AR
 import * as G from './state.js';
 import { sparkline, allocationBar, patrimonyChart } from './charts.js';
 import { marketStatus, friendlyWhen } from './hours.js';
+import * as I from './install.js';
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
@@ -138,11 +139,47 @@ function renderTop() {
   document.body.className = 'lvl' + lvl;
   $('#kidSwitch').innerHTML = k ? `<span class="av">${k.avatar}</span><span><b>${esc(k.name)}</b><br><small class="muted">${LEVELS[lvl].icon} ${LEVELS[lvl].name}</small></span>` : '<span class="av">👋</span><b>Olá!</b>';
   $('#topTotal').innerHTML = k ? `${money(G.positions(k).total)}<small>tudo o que tens</small>` : '';
+  renderBanner();
+}
+let updateReady = false;
+function renderBanner() {
   const m = market();
   const b = $('#banner');
-  if (m?.meta?.demo) b.innerHTML = `<div class="warn">⚠️ Dados de mercado de demonstração (simulados). Ativa a atualização automática para usar preços reais.</div>`;
-  else if (m?.meta?.error) b.innerHTML = `<div class="warn">⚠️ Não foi possível atualizar os preços. A usar os últimos guardados.</div>`;
-  else b.innerHTML = '';
+  const parts = [];
+  if (updateReady) parts.push(`<div class="bar update">✨ Há uma versão nova do Mealheiro. <button class="btn" id="doUpdate">Atualizar</button></div>`);
+  const st = I.installState();
+  if (!updateReady && (st === 'prompt' || st === 'ios') && !I.bannerDismissed()) {
+    parts.push(`<div class="bar install">📲 ${st === 'prompt' ? 'Instala o Mealheiro no ecrã principal: abre num toque e funciona sem internet.' : 'Põe o Mealheiro no ecrã principal: toca em <b>Partilhar</b> ⬆️ e depois em <b>Adicionar ao ecrã principal</b> ➕.'}
+      ${st === 'prompt' ? '<button class="btn" id="doInstall">Instalar</button>' : ''}<button class="x" id="noInstall" aria-label="Fechar">✖</button></div>`);
+  }
+  if (m?.meta?.demo) parts.push(`<div class="warn">⚠️ Dados de mercado de demonstração (simulados). Ativa a atualização automática para usar preços reais.</div>`);
+  else if (m?.meta?.error) parts.push(`<div class="warn">⚠️ Não foi possível atualizar os preços. A usar os últimos guardados.</div>`);
+  b.innerHTML = parts.join('');
+  const u = $('#doUpdate'); if (u) u.onclick = () => { u.disabled = true; u.textContent = 'A atualizar…'; I.applyUpdate(); };
+  const i = $('#doInstall'); if (i) i.onclick = doInstall;
+  const n = $('#noInstall'); if (n) n.onclick = () => I.dismissBanner();
+}
+async function doInstall() {
+  const r = await I.promptInstall();
+  if (r === 'accepted') toast('📲 A instalar… procura o 🐷 no ecrã principal');
+  else if (r === 'unavailable') installHelp();
+}
+function installCardHTML() {
+  const st = I.installState();
+  const body = {
+    installed: '<p>✅ Já estás a usar a app instalada.</p>',
+    prompt: '<p>Instala para abrir num toque, em ecrã inteiro e sem internet.</p><div class="btn-row"><button class="btn" id="pInstall">📲 Instalar app</button></div>',
+    ios: `<ol class="steps"><li>Abre esta página no <b>Safari</b>.</li><li>Toca em <b>Partilhar</b> <span class="kbd">⬆️</span> (em baixo no iPhone, em cima no iPad).</li>
+      <li>Escolhe <b>Adicionar ao ecrã principal</b> <span class="kbd">➕</span> e confirma em <b>Adicionar</b>.</li></ol>`,
+    manual: `<p>No menu do browser, procura <b>Instalar app</b> ou <b>Adicionar ao ecrã principal</b>.</p>
+      <p class="small muted">Chrome e Edge (computador e Android) mostram um botão aqui quando a instalação está disponível. No Firefox para computador não há instalação de apps.</p>`,
+  }[st];
+  return `<div class="card" id="installCard"><h3>📲 Instalar no ecrã principal</h3>${body}
+    ${st !== 'installed' ? '<p class="small muted">Os dados ficam guardados no dispositivo onde jogas. A app instalada pode começar vazia: nesse caso, usa <b>Importar jogo</b> com uma cópia exportada.</p>' : ''}</div>`;
+}
+function bindInstallCard() { const b = $('#pInstall'); if (b) b.onclick = doInstall; }
+function installHelp() {
+  modal(`<h2>📲 Instalar o Mealheiro</h2>${installCardHTML().replace('<div class="card" id="installCard">', '<div>')}<div class="btn-row"><button class="btn" data-close>OK</button></div>`);
 }
 $('#kidSwitch').onclick = () => {
   const S = G.state();
@@ -155,8 +192,19 @@ $('#kidSwitch').onclick = () => {
 
 // ---------- Ecrãs ----------
 function needKid() {
+  const empty = !G.state().kids.length;
   view.innerHTML = `<div class="card" style="text-align:center"><div class="icon-xl">🐷✨</div><h2>Bem-vindo ao Mealheiro Mágico</h2>
-    <p>Um adulto precisa de criar o primeiro jogador e um código secreto.</p><a class="btn" href="#/pais">🔒 Área dos pais</a></div>`;
+    <p>Um adulto precisa de criar o primeiro jogador e um código secreto.</p>
+    <div class="btn-row" style="justify-content:center"><a class="btn" href="#/pais">🔒 Área dos pais</a>
+    ${empty ? '<label class="btn secondary">⬆️ Já tenho um jogo guardado<input type="file" id="wImp" accept="application/json,.json" hidden></label>' : ''}</div>
+    ${empty ? '<p class="small muted">Instalaste a app num dispositivo novo? Importa a cópia que exportaste na área dos pais.</p>' : ''}</div>
+    ${I.installState() !== 'installed' ? installCardHTML() : ''}`;
+  bindInstallCard();
+  const imp = $('#wImp');
+  if (imp) imp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { G.importJSON(await f.text()); G.settleAll(); toast('Jogo importado ✔'); route(); } catch (err) { toast('Erro: ' + err.message); }
+  };
 }
 
 function homeView() {
@@ -446,6 +494,7 @@ function parentView() {
       <label class="f"><input type="checkbox" id="voice" ${s.voice ? 'checked' : ''}> Leitura em voz alta</label>
       <label class="f">Endereço dos dados de mercado</label><input class="f" id="du" value="${esc(s.dataUrl)}">
       <div class="btn-row"><button class="btn" id="saveSet">Guardar regras</button></div></div>
+    ${installCardHTML()}
     <div class="card"><h3>💾 Guardar e continuar noutro dispositivo</h3>
       <p class="small muted">O jogo fica guardado neste browser. Exporta regularmente uma cópia (inclui todos os jogadores, movimentos e o espelho IBKR).</p>
       <div class="btn-row"><button class="btn" id="exp">⬇️ Exportar jogo</button><label class="btn secondary">⬆️ Importar jogo<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
@@ -470,6 +519,7 @@ function parentView() {
     G.updateSettings({ taxRate: Number($('#tx').value) / 100, waitDays: Number($('#wdays').value), fees, journalNote: $('#jn').value.trim(), voice: $('#voice').checked, dataUrl: $('#du').value.trim() || 'data/market.json' });
     toast('Regras guardadas ✔');
   };
+  bindInstallCard();
   $('#exp').onclick = () => download(`mealheiro-${G.today()}.json`, G.exportJSON(), 'application/json');
   $('#imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -534,7 +584,12 @@ window.addEventListener('hashchange', () => { window.scrollTo(0, 0); route(); })
   route();
   const mine = filled[G.state().activeKidId];
   if (mine) toast(`✅ ${mine.length === 1 ? 'A tua ordem foi executada' : mine.length + ' ordens executadas'}`);
-  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
-    try { await navigator.serviceWorker.register('sw.js'); } catch (e) { console.info('Service worker indisponível', e); }
-  }
+  I.onUpdateReady(() => { updateReady = true; renderBanner(); });
+  I.onInstallChange(() => {
+    renderBanner();
+    const card = $('#installCard');
+    if (card) { card.outerHTML = installCardHTML(); bindInstallCard(); }
+  });
+  window.addEventListener('appinstalled', () => toast('📲 Instalado! Procura o 🐷 no ecrã principal'));
+  await I.registerSW();
 })();
