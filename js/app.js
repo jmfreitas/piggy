@@ -3,7 +3,7 @@ import { PRODUCTS, INDICES, LEVELS, RISK, HORIZON, CONCEPTS, GROUPS, feeColor, A
 import { loadMarket, marketDate, market, indicators, seriesSlice, TREND_INFO, ARROW_INFO, WEATHER_INFO, weeklyNews } from './market.js';
 import * as G from './state.js';
 import { sparkline, allocationBar, patrimonyChart } from './charts.js';
-import { marketStatus, friendlyWhen } from './hours.js';
+import { marketStatus, friendlyWhen, lastClosedSession } from './hours.js';
 import * as I from './install.js';
 
 const $ = s => document.querySelector(s);
@@ -98,7 +98,7 @@ function orderLine(k, o, lvl) {
   const what = o.side === 'buy' ? `🟢 Pôr ${money(o.amount)}` : `↩️ Resgatar ${o.fraction >= 1 ? 'tudo' : Math.round(o.fraction * 100) + '%'}${lvl >= 2 ? ` (~${money(o.estimate)})` : ''}`;
   const late = new Date(o.target.when) < new Date();
   return `<div class="pos" style="cursor:default"><div class="icon-l">${p.icon}</div><div class="info"><b>${what}</b> · ${esc(p.name)}
-    <div class="small muted">⏳ ${late ? 'à espera dos preços de ' + datePT(o.target.date) : execText(o.target, lvl)}</div></div>
+    <div class="small muted">⏳ ${late ? `à espera dos preços de ${datePT(o.target.date)}${lvl >= 2 && marketDate() ? ` · os preços mais recentes são de ${datePT(marketDate())}` : ''}` : execText(o.target, lvl)}</div></div>
     <button class="btn secondary" data-cancel="${o.id}">✖ Cancelar</button></div>`;
 }
 function bindCancel(k) {
@@ -152,6 +152,7 @@ function renderBanner() {
     parts.push(`<div class="bar install">📲 ${st === 'prompt' ? 'Instala o Mealheiro no ecrã principal: abre num toque e funciona sem internet.' : 'Põe o Mealheiro no ecrã principal: toca em <b>Partilhar</b> ⬆️ e depois em <b>Adicionar ao ecrã principal</b> ➕.'}
       ${st === 'prompt' ? '<button class="btn" id="doInstall">Instalar</button>' : ''}<button class="x" id="noInstall" aria-label="Fechar">✖</button></div>`);
   }
+  if (dataBehind()) parts.push(`<div class="warn">⏳ Os preços mais recentes são de ${datePT(marketDate())}. Ainda não chegou a atualização da última sessão da bolsa (${datePT(lastClosedSession(new Date(), 240))}).</div>`);
   if (m?.meta?.demo) parts.push(`<div class="warn">⚠️ Dados de mercado de demonstração (simulados). Ativa a atualização automática para usar preços reais.</div>`);
   else if (m?.meta?.error) parts.push(`<div class="warn">⚠️ Não foi possível atualizar os preços. A usar os últimos guardados.</div>`);
   b.innerHTML = parts.join('');
@@ -159,6 +160,27 @@ function renderBanner() {
   const i = $('#doInstall'); if (i) i.onclick = doInstall;
   const n = $('#noInstall'); if (n) n.onclick = () => I.dismissBanner();
 }
+// Os dados estão atrasados? (última sessão fechada há mais de 4 h e ainda não está nos dados)
+function dataBehind() {
+  const d = marketDate();
+  return !!d && !market()?.meta?.demo && d < lastClosedSession(new Date(), 240);
+}
+// Voltar a buscar preços quando a app volta ao ecrã (as apps instaladas ficam dias abertas em segundo plano).
+let lastRefresh = Date.now();
+async function refreshMarket(force = false) {
+  if (!force && Date.now() - lastRefresh < 5 * 60000) return;
+  lastRefresh = Date.now();
+  const before = marketDate();
+  await loadMarket(G.settings().dataUrl);
+  const filled = G.settleAll();
+  const mine = filled[G.state().activeKidId];
+  const dialogOpen = $('#modal').open;
+  if (!dialogOpen && (mine || marketDate() !== before)) route(); else renderBanner();
+  if (mine) toast(`✅ ${mine.length === 1 ? 'A tua ordem foi executada' : mine.length + ' ordens executadas'}`);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshMarket(); });
+setInterval(() => { if (document.visibilityState === 'visible') refreshMarket(); }, 15 * 60000);
+
 async function doInstall() {
   const r = await I.promptInstall();
   if (r === 'accepted') toast('📲 A instalar… procura o 🐷 no ecrã principal');
@@ -499,7 +521,8 @@ function parentView() {
       <p class="small muted">O jogo fica guardado neste browser. Exporta regularmente uma cópia (inclui todos os jogadores, movimentos e o espelho IBKR).</p>
       <div class="btn-row"><button class="btn" id="exp">⬇️ Exportar jogo</button><label class="btn secondary">⬆️ Importar jogo<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
       <div class="btn-row"><button class="btn secondary" id="pin">🔑 Mudar código</button><button class="btn danger" id="reset">🗑️ Apagar tudo</button></div>
-      <p class="small muted">Versão ${APP_VERSION} · dados de mercado: ${datePT(marketDate())}${market()?.meta?.demo ? ' (demonstração)' : ''}</p></div>`;
+      <p class="small muted">Versão ${APP_VERSION} · dados de mercado: até ${datePT(marketDate())}${market()?.meta?.generatedAt ? ` (gerados ${new Date(market().meta.generatedAt).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })})` : ''}${market()?.meta?.demo ? ' (demonstração)' : ''}${dataBehind() ? ' · ⚠️ atrasados: verifica a GitHub Action' : ''}</p>
+      <div class="btn-row"><button class="btn secondary" id="refreshData">🔄 Atualizar preços agora</button></div></div>`;
 
   $('#lock').onclick = () => { parentUnlocked = false; location.hash = '#/'; };
   $('#addKid').onclick = () => kidEditor();
@@ -520,6 +543,7 @@ function parentView() {
     toast('Regras guardadas ✔');
   };
   bindInstallCard();
+  $('#refreshData').onclick = async () => { await refreshMarket(true); toast(`Preços até ${datePT(marketDate())}`); if (location.hash.startsWith('#/pais')) parentView(); };
   $('#exp').onclick = () => download(`mealheiro-${G.today()}.json`, G.exportJSON(), 'application/json');
   $('#imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;

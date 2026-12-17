@@ -52,6 +52,27 @@ export function marketStatus(now = new Date()) {
   return { open: false, opensAt: etToDate(day, OPEN_MIN) };
 }
 
+// A sessão do dia ymd já fechou (+ margem em minutos)? Evita usar uma barra "a meio do dia".
+export function sessionClosed(ymd, now = new Date(), graceMin = 0) {
+  const t = etParts(now);
+  if (ymd < t.ymd) return true;
+  if (ymd > t.ymd) return false;
+  return t.mins >= closeMin(ymd) + graceMin;
+}
+// Última sessão que já fechou há pelo menos graceMin minutos (para saber se os dados estão atrasados).
+export function lastClosedSession(now = new Date(), graceMin = 0) {
+  let d = etParts(now).ymd;
+  const back = ymd => { const x = new Date(ymd + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
+  for (let i = 0; i < 15; i++) {
+    if (isTradingDay(d)) {
+      const close = etToDate(d, closeMin(d));
+      if (now.getTime() >= close.getTime() + graceMin * 60000) return d;
+    }
+    d = back(d);
+  }
+  return d;
+}
+
 // Quando é executada uma ordem dada neste instante:
 //  - bolsa aberta → ao preço de FECHO dessa sessão (o jogo só tem preços diários);
 //  - antes da abertura de um dia útil → ABERTURA desse dia;

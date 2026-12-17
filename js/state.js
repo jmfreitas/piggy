@@ -2,7 +2,7 @@
 // medalhas, espelho IBKR, exportar/importar.
 import { PRODUCTS, DEFAULT_SETTINGS, STORAGE_KEY, APP_VERSION, BADGES, CONCEPTS } from './config.js';
 import { priceAt, indicators, barOnOrAfter, lastDate } from './market.js';
-import { executionTarget } from './hours.js';
+import { executionTarget, sessionClosed } from './hours.js';
 
 export const today = () => {
   const d = new Date();
@@ -220,6 +220,7 @@ export function settleOrders(k) {
     const p = product(t.pid);
     const bar = barOnOrAfter(p.ticker, t.target.date);
     if (!bar) continue; // ainda sem preço: fica na fila
+    if (!sessionClosed(bar.d)) continue; // barra de hoje com a bolsa aberta: o fecho ainda não é final
     // Se a sessão alvo não existiu (feriado não previsto), usa a abertura da seguinte.
     const at = bar.d === t.target.date ? t.target.at : 'open';
     const price = at === 'open' ? bar.o : bar.c;

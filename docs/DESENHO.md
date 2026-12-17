@@ -98,6 +98,8 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 - O estado fica em `localStorage` (por browser/dispositivo). A fonte de verdade é o **livro de movimentos** de cada criança (`deposit`, `withdraw`, `invest`, `redeem`); posições e resumos calculam-se a partir dele.
 - **Exportar/Importar** gera um JSON com tudo (jogadores, movimentos, regras, espelho), para fazer cópias e continuar noutro dispositivo.
 - `data/market.json` é atualizado em dias úteis por GitHub Action (`scripts/update_market.py`, fechos ajustados via yfinance). A app usa *network-first* para os dados e *cache-first* para o resto, por isso funciona offline.
+- **Robustez dos dados (v0.4.1):** a Action corre três vezes (22:17, 01:47 e 07:17 UTC) e só faz commit quando há dados novos. O script junta os dados novos aos que já existiam (nunca perde dias), ignora a barra do dia enquanto a sessão de Nova Iorque não fechou (evita usar um preço a meio do dia como “fecho”) e deixa um aviso no Actions, com `meta.stale = true`, se faltar a última sessão fechada.
+- **Na app:** os preços voltam a ser pedidos quando a app regressa ao ecrã (e a cada 15 min), e as ordens na fila executam-se logo que os dados chegam. Se os dados estiverem atrasados mais de 4 h em relação à última sessão fechada, aparece um aviso no topo. A área dos pais tem **🔄 Atualizar preços agora**. Uma ordem nunca é executada com a barra de um dia cuja sessão ainda não fechou.
 
 ## 8. Espelho IBKR — recomendações práticas
 
