@@ -119,7 +119,7 @@ def main():
     old = {}
     if out.exists():
         try:
-            o = json.loads(out.read_text(encoding="utf-8"))
+            o = json.loads(out.read_text(encoding="utf-8"))  # séries antigas (para juntar e comparar)
             if not o.get("meta", {}).get("demo"):
                 old = o.get("series", {})
         except Exception:
@@ -136,6 +136,9 @@ def main():
     stale = updated < expected
     if behind:
         print(f"::warning::Sem a sessão de {expected} para: {', '.join(behind)}")
+    if old and all(series.get(t) == old.get(t) for t in set(series) | set(old)):
+        print(f"Sem dados novos (até {updated}); ficheiro não alterado.")
+        return
     data = {"meta": {"updated": updated, "expected": expected, "stale": stale,
                      "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
                      "demo": False, "source": "Yahoo Finance (yfinance), preços ajustados", "missing": missing, "behind": behind},

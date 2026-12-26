@@ -1,7 +1,7 @@
 // Service worker: app offline (cache-first) e dados de mercado network-first.
 // Uma versão nova fica "à espera" até a app pedir para atualizar (botão "Atualizar"),
 // para nunca misturar ficheiros de versões diferentes.
-const VERSION = 'kmg-0.4.1';
+const VERSION = 'kmg-0.5.0';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/config.js', 'js/market.js', 'js/state.js', 'js/charts.js', 'js/hours.js',
   'js/install.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

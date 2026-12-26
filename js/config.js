@@ -1,7 +1,7 @@
 // Configuração do jogo: produtos, níveis, conceitos e limiares dos indicadores.
 // Tudo o que é "regra do jogo" vive aqui, para ser fácil de afinar.
 
-export const APP_VERSION = '0.4.1';
+export const APP_VERSION = '0.5.0';
 export const STORAGE_KEY = 'kmg.v1';
 
 // Níveis por idade (definidos pelos pais, não inferidos).
@@ -174,6 +174,10 @@ export const CONCEPTS = [
     text: ['A bolsa tem horário. Quando está a dormir 🌙, o teu pedido espera na fila até ela acordar.',
            'A bolsa de Nova Iorque abre de segunda a sexta, normalmente das 14:30 às 21:00 em Lisboa. Fora desse horário, a tua ordem espera na fila e é feita quando a bolsa abrir.',
            'Uma ordem é um pedido para comprar ou vender. No jogo, uma ordem dada com a bolsa aberta é feita ao preço de fecho dessa sessão; com a bolsa fechada, ao preço de abertura da sessão seguinte. Fins de semana e feriados dos EUA não há sessão. Enquanto a ordem está na fila, podes cancelá-la. O 🐷 Cofre é um depósito no banco: não depende da bolsa.'] },
+  { id: 'preco', icon: '🏷️', title: 'O preço de uma unidade', minLevel: 2, trigger: 'level2',
+    text: ['Cada investimento tem um preço.',
+           'O número em dólares ($) é o preço de uma unidade do fundo na bolsa dos EUA. O teu dinheiro sobe ou desce na mesma percentagem que esse preço.',
+           'O preço em $ é o último fecho de uma unidade do ETF de referência. No jogo não compras unidades inteiras: o teu valor em € acompanha a variação percentual do preço (se sobe 2%, o teu investimento sobe 2%). Na vida real ainda há o câmbio euro/dólar.'] },
   { id: 'resgate', icon: '↩️', title: 'Resgatar', minLevel: 1, trigger: 'redeem',
     text: ['Resgatar é tirar o dinheiro do investimento e pô-lo na carteira.',
            'Quando resgatas, vendes o investimento ao preço de hoje. O dinheiro volta para a carteira, menos os custos.',

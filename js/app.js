@@ -75,7 +75,20 @@ function marketBadges(p, lvl = level()) {
   return s;
 }
 const availableProducts = (lvl = level()) => PRODUCTS.filter(p => p.minLevel <= lvl);
-const refLine = p => `<div class="ref">ref. ${p.ticker ? `<b>${esc(p.ticker)}</b> · ${esc(p.refName)}` : esc(p.refName)}</div>`;
+const USD = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'USD' });
+const usd = v => v == null ? '—' : USD.format(v);
+// Referência + preço atual de mercado (discreto). Nível 1: só a seta do dia.
+function quoteHTML(p, lvl = level()) {
+  if (!p.ticker) return '';
+  const ind = indicators(p.ticker);
+  if (!ind) return '';
+  const d = ind.ret1d ?? 0, arrow = d > 0.0005 ? '▲' : d < -0.0005 ? '▼' : '•';
+  const cls = d > 0.0005 ? 'up' : d < -0.0005 ? 'down' : 'muted';
+  if (lvl === 1) return ` <span class="${cls}" title="No último dia">${arrow}</span>`;
+  return ` · <button class="qbtn" data-concept="preco"><b>${usd(ind.last)}</b></button> <span class="muted">fecho ${datePT(ind.date).slice(0, 5)}</span> <span class="${cls}">${arrow} ${pctf(d)}</span>`;
+}
+const refLine = (p, lvl = level()) => `<div class="ref">ref. ${p.ticker ? `<b>${esc(p.ticker)}</b> · ${esc(p.refName)}${quoteHTML(p, lvl)}` : esc(p.refName)}</div>`;
+const execLabel = e => e ? (e.at === 'open' ? 'abertura' : 'fecho') : '';
 const unlocksHTML = lvl => `<div class="lvl-unlocks">${PRODUCTS.filter(p => p.minLevel === lvl).map(p => `<span>${p.icon} ${esc(p.name)}</span>`).join('')}</div>`;
 
 // ---------- Horário da bolsa e ordens ----------
@@ -271,7 +284,7 @@ function investView() {
     const say = `${p.name}. ${p.kidText} ${RISK[p.risk].label}. ${HORIZON[p.horizon].kid}.`;
     return `<div class="card prod" style="--pc:${p.color}" data-go="#/produto/${p.id}">
       <div class="prod-head"><div class="icon-xl">${p.icon}</div><div style="flex:1"><div class="name">${esc(p.name)}</div>
-      <div class="small muted hide-l1">${esc(lvl >= 3 ? p.full : p.kidText)}</div>${refLine(p)}</div>${lvl === 1 ? speakBtn(say) : ''}</div>
+      <div class="small muted hide-l1">${esc(lvl >= 3 ? p.full : p.kidText)}</div>${refLine(p, lvl)}</div>${lvl === 1 ? speakBtn(say) : ''}</div>
       <div class="badges">${riskBadge(p, lvl)}${horizonBadge(p, lvl)}${costBadge(p, lvl)}</div>
       <div class="badges">${marketBadges(p, lvl)}</div>${spark ? `<div>${spark} <span class="small muted">6 meses</span></div>` : ''}</div>`;
   };
@@ -300,13 +313,17 @@ function productView(pid) {
   const wait = G.waitLeft(k, pid);
   const pend = P.pending.find(o => o.pid === pid);
   const ind = p.ticker ? indicators(p.ticker) : null;
-  const chart = p.ticker && lvl >= 2 ? `<div class="card"><h3>Últimos 12 meses</h3>${sparkline(seriesSlice(p.ticker, 252), { w: 600, h: 120 })}
-    <div class="small muted">Preço de referência: ${esc(p.ticker)} · último fecho ${datePT(ind?.date)}</div></div>` : '';
+  const H = G.productHistory(k, pid);
+  const marks = p.ticker ? [...H.lots.map(l => ({ date: l.date, price: l.price, kind: 'in', label: `Entrada ${datePT(l.date)}: ${money(l.amount)} a ${usd(l.price)}` })),
+    ...H.exits.map(x => ({ date: x.date, price: x.price, kind: 'out', label: `Resgate ${datePT(x.date)}: ${money(x.net)} a ${usd(x.price)}` }))] : [];
+  const chart = p.ticker && lvl >= 2 ? `<div class="card"><h3>Últimos 12 meses</h3>${sparkline(seriesSlice(p.ticker, 252), { w: 600, h: 130, marks })}
+    <div class="small muted">Preço de referência: ${esc(p.ticker)} · último fecho ${datePT(ind?.date)} · ${usd(ind?.last)}${marks.length ? ' · ● entrada ○ resgate' : ''}</div></div>` : '';
+  const histHTML = historyCards(p, H, lvl);
   const say = `${p.name}. ${p.kidText}`;
   view.innerHTML = `
     <a href="#/investir" class="small">← voltar</a>
     <div class="card prod" style="--pc:${p.color};cursor:default"><div class="prod-head"><div class="icon-xl">${p.icon}</div>
-      <div style="flex:1"><h2>${esc(p.name)}</h2><div class="small muted">${esc(p.full)}</div>${refLine(p)}</div>${speakBtn(say)}</div>
+      <div style="flex:1"><h2>${esc(p.name)}</h2><div class="small muted">${esc(p.full)}</div>${refLine(p, lvl)}</div>${speakBtn(say)}</div>
       <p class="hide-l1">${esc(p.kidText)}</p>
       <div class="badges">${riskBadge(p, lvl)}${horizonBadge(p, lvl)}${costBadge(p, lvl)}</div>
       <div class="badges">${marketBadges(p, lvl)}</div>
@@ -320,13 +337,39 @@ function productView(pid) {
     ${pend ? `<div class="card">${orderLine(k, pend, lvl)}</div>` : wait > 0 ? `<div class="wait">🌱 O dinheiro precisa de tempo para crescer.<br>Podes mexer aqui outra vez daqui a <b>${wait} ${wait === 1 ? 'dia' : 'dias'}</b>.</div>` : `
     <div class="btn-row"><button class="btn" id="inv" ${P.cash <= 0 ? 'disabled' : ''}>➕ Pôr dinheiro</button>
     ${pos ? '<button class="btn secondary" id="red">↩️ Resgatar</button>' : ''}</div>`}
-    ${chart}`;
+    ${histHTML}${chart}`;
   bindCancel(k);
   const inv = $('#inv'), red = $('#red');
   if (inv) inv.onclick = () => amountPicker({ title: `${p.icon} Pôr em ${p.name}`, max: P.cash, cta: 'Investir', product: p, onOk: v => {
     try { const t = G.invest(k, pid, v); if (!orderPlaced(t, lvl)) toast(`${p.icon} ${money(v)} a crescer!`); route(); learnOn('invest:any'); if (pid === 'cofre') learnOn('invest:cofre');
       if (G.positions(k).rows.length >= 3) learnOn('diversified'); } catch (e) { toast(e.message); } } });
   if (red) red.onclick = () => redeemDialog(k, p);
+}
+
+// "As minhas entradas" e "As minhas saídas" de um produto.
+function historyCards(p, H, lvl) {
+  if (!H.lots.length && !H.exits.length) return '';
+  const pr = v => p.ticker && lvl >= 2 ? ` · ${usd(v)}` : '';
+  const gainTxt = (g, pctv) => `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${money(Math.abs(g))}${lvl >= 3 && pctv != null ? ` (${pctf(pctv)})` : ''}</span>`;
+  const lots = H.lots.map(l => {
+    const gone = l.left < 0.999;
+    return `<div class="pos" style="cursor:default"><div class="icon-l">${gone && l.left < 0.001 ? '↩️' : '🌱'}</div>
+      <div class="info"><b>${money(l.amount)}</b> <span class="small muted">em ${datePT(l.date)}${lvl >= 3 && l.exec ? ` (${execLabel(l.exec)})` : ''}${pr(l.price)}</span>
+        ${gone ? `<div class="small muted">${l.left < 0.001 ? 'já resgatada' : `restam ${Math.round(l.left * 100)}% (o resto foi resgatado)`}</div>` : ''}</div>
+      ${l.left >= 0.001 ? `<div class="val">${money(l.value)}<div class="small">${gainTxt(l.gain, l.gainPct)}</div></div>` : ''}</div>`;
+  }).join('');
+  const exits = H.exits.map(x => `<details class="exit"><summary class="pos" style="cursor:pointer"><div class="icon-l">↩️</div>
+      <div class="info"><b>${money(x.net)}</b> <span class="small muted">para a carteira · ${datePT(x.date)}${pr(x.price)}</span>
+        <div class="small muted">${x.fraction >= 0.999 ? 'tudo' : Math.round(x.fraction * 100) + '%'} · ${lvl >= 2 ? 'toca para ver a conta' : ''}</div></div>
+      <div class="val"><div class="small">${gainTxt(x.gain, x.costBasis ? x.gain / x.costBasis : null)}</div></div></summary>
+      <div class="kv small" style="padding:0 0 10px 46px">
+        <div>Valia</div><div>${money(x.gross)}</div><div>Tinhas posto</div><div>${money(x.costBasis)}</div>
+        <div>${x.gain >= 0 ? 'Ganho' : 'Perda'}</div><div class="${x.gain >= 0 ? 'up' : 'down'}">${money(Math.abs(x.gain))}</div>
+        ${lvl >= 2 ? `<div>🧾 Custo de resgate</div><div class="down">− ${money(x.fee)}</div><div>🏛️ Imposto</div><div class="down">− ${money(x.tax)}</div>` : ''}
+        <div><b>👛 Foi para a carteira</b></div><div>${money(x.net)}</div>
+        ${p.ticker ? `<div>Preço ${esc(p.ticker)}</div><div>${usd(x.price)}${lvl >= 3 && x.exec ? ` (${execLabel(x.exec)})` : ''}</div>` : ''}
+      </div></details>`).join('');
+  return `${lots ? `<div class="card"><h3>🌱 As minhas entradas</h3>${lots}</div>` : ''}${exits ? `<div class="card"><h3>↩️ As minhas saídas</h3>${exits}</div>` : ''}`;
 }
 
 // Seletor de valor com moedas (funciona sem saber ler).
@@ -454,7 +497,8 @@ function summaryView() {
 }
 function txLabel(t) {
   const p = t.pid ? G.product(t.pid) : null;
-  return { deposit: `➕ Entrada (${esc(t.note)})`, withdraw: `🛍️ Gasto (${esc(t.note)})`, invest: `🌱 Investir em ${p?.icon} ${esc(p?.name)}`, redeem: `↩️ Resgate de ${p?.icon} ${esc(p?.name)}`,
+  return { deposit: `➕ Entrada (${esc(t.note)})`, withdraw: `🛍️ Gasto (${esc(t.note)})`, invest: `🌱 Investir em ${p?.icon} ${esc(p?.name)}${p?.ticker && t.price ? ` <span class="muted">a ${usd(t.price)}</span>` : ''}`,
+    redeem: `↩️ Resgate de ${p?.icon} ${esc(p?.name)}${p?.ticker && t.price ? ` <span class="muted">a ${usd(t.price)}</span>` : ''} <span class="${t.gain >= 0 ? 'up' : 'down'}">${t.gain >= 0 ? '▲' : '▼'} ${money(Math.abs(t.gain || 0))}</span>`,
     order: `⏳ Ordem na fila: ${p?.icon} ${esc(p?.name)}`, cancelled: `✖ Ordem sem efeito: ${p?.icon} ${esc(p?.name)}` }[t.type] || t.type;
 }
 

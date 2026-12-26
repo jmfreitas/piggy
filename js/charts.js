@@ -2,16 +2,26 @@
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Mini-gráfico de 6 meses (linha 2px). Cor pela tendência do período.
-export function sparkline(series, { w = 120, h = 36 } = {}) {
+// `marks`: [{ date, price, kind: 'in' | 'out', label }] → ● entrada, ○ resgate.
+export function sparkline(series, { w = 120, h = 36, marks = [] } = {}) {
   const c = series.c;
   if (!c || c.length < 2) return '';
-  const min = Math.min(...c), max = Math.max(...c), r = max - min || 1;
-  const pts = c.map((v, i) => `${(i / (c.length - 1) * (w - 4) + 2).toFixed(1)},${(h - 3 - (v - min) / r * (h - 6)).toFixed(1)}`).join(' ');
+  const pad = marks.length ? 8 : 3;
+  const all = c.concat(marks.filter(m => m.date >= series.d[0]).map(m => m.price));
+  const min = Math.min(...all), max = Math.max(...all), r = max - min || 1;
+  const X = i => (i / (c.length - 1) * (w - 2 * pad) + pad);
+  const Y = v => (h - pad - (v - min) / r * (h - 2 * pad));
+  const pts = c.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const up = c[c.length - 1] >= c[0];
   const first = series.d[0], last = series.d[series.d.length - 1];
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Evolução de ${first} a ${last}">
+  const dots = marks.filter(m => m.date >= first && m.date <= last).map(m => {
+    let i = series.d.findIndex(d => d >= m.date); if (i < 0) i = c.length - 1;
+    return `<circle cx="${X(i).toFixed(1)}" cy="${Y(m.price).toFixed(1)}" r="5" fill="${m.kind === 'in' ? 'var(--text)' : 'var(--surface)'}" stroke="var(--text)" stroke-width="2"><title>${esc(m.label || '')}</title></circle>`;
+  }).join('');
+  const size = w > 200 ? `style="width:100%;height:auto;max-width:${w}px"` : `width="${w}" height="${h}"`; // gráficos grandes encolhem no telemóvel
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" ${size} role="img" aria-label="Evolução de ${first} a ${last}">
     <title>${first} → ${last}</title>
-    <polyline points="${pts}" fill="none" stroke="${up ? 'var(--good)' : 'var(--bad)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="${pts}" fill="none" stroke="${up ? 'var(--good)' : 'var(--bad)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
   </svg>`;
 }
 

@@ -256,6 +256,37 @@ export function cancelOrder(k, id) {
   save();
 }
 
+// ---------- Entradas e saídas de um produto ----------
+// Cada compra é uma "entrada". Os resgates usam o custo médio: tiram a mesma fração de todas
+// as entradas que existiam nessa altura. Devolve as entradas (com o que resta de cada uma),
+// as saídas (resgates) e as ordens ainda na fila.
+export function productHistory(k, pid) {
+  const txs = k.ledger.filter(t => t.pid === pid && (t.type === 'invest' || t.type === 'redeem'))
+    .map((t, i) => ({ t, i })).sort((a, b) => a.t.date.localeCompare(b.t.date) || a.i - b.i).map(x => x.t);
+  const lots = [], exits = [];
+  let units = 0;
+  for (const t of txs) {
+    if (t.type === 'invest') {
+      lots.push({ id: t.id, date: t.date, placedDate: t.placedDate || t.date, exec: t.exec || null, amount: t.amount, price: t.price, units: t.units, left: 1 });
+      units += t.units;
+    } else {
+      const f = units > 0 ? Math.min(1, t.units / units) : 1;
+      for (const l of lots) l.left *= (1 - f);
+      units -= t.units; if (units < 1e-9) units = 0;
+      exits.push({ id: t.id, date: t.date, placedDate: t.placedDate || t.date, exec: t.exec || null, price: t.price, fraction: f,
+        gross: t.gross, costBasis: t.costBasis, gain: t.gain, fee: t.fee, tax: t.tax, net: t.net });
+    }
+  }
+  const now = priceOf(pid);
+  for (const l of lots) {
+    l.cost = l.amount * l.left;
+    l.value = now ? l.units * l.left * now : l.cost;
+    l.gain = l.value - l.cost;
+    l.gainPct = l.price && now ? now / l.price - 1 : 0;
+  }
+  return { lots: lots.reverse(), exits: exits.reverse(), pending: k.ledger.filter(t => t.type === 'order' && t.pid === pid) };
+}
+
 // ---------- Resumos ----------
 export function totalAt(k, date) { return positions(k, date).total; }
 

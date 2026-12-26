@@ -95,7 +95,8 @@ export function indicators(ticker) {
   if (vol < THRESHOLDS.volCalm) weather = 'sun';
   else if (vol > THRESHOLDS.volStorm) weather = 'storm';
 
-  return { last, date: s.d[n - 1], ret1w, ret1m, ret6m, ret1y, vol, ma200, hi52, drawdown, trend, arrow, weather };
+  const ret1d = pct(last, back(1));
+  return { last, date: s.d[n - 1], ret1d, ret1w, ret1m, ret6m, ret1y, vol, ma200, hi52, drawdown, trend, arrow, weather };
 }
 
 export const TREND_INFO = {

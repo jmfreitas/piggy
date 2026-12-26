@@ -1,4 +1,4 @@
-# Mealheiro Mágico — desenho do jogo (v0.4)
+# Mealheiro Mágico — desenho do jogo (v0.5)
 
 Jogo de literacia financeira para crianças dos **6 aos 12 anos**. É um mealheiro digital: quando o dinheiro chega, a criança escolhe **onde ele vai viver**. Cada opção tem risco, prazo e custos diferentes, e o valor acompanha o **mercado real dos EUA** (S&P 500 e NASDAQ).
 
@@ -90,7 +90,7 @@ Os limiares estão em `THRESHOLDS` (`js/config.js`).
 - **🌱 Investir**: cartões por setor com todos os indicadores; ao tocar abre o detalhe, “Pôr dinheiro” com moedas (+1 +2 +5 +10 +20, ½, Tudo) e “Resgatar”.
 - **📈 Mercado**: S&P 500 e NASDAQ, tabela por setor, Jornal da semana com a nota dos pais.
 - **📊 Resumo**: visão geral (distribuição); gráfico do património (áreas empilhadas: carteira, cofre e investido ao custo, com uma faixa de ganho ▲ ou perda ▼ por cima e a linha do dinheiro que entrou; tem tooltip e tabela); resumo do ano (escolher o ano), resumo desde o início, medalhas, movimentos.
-- **💡 Aprender**: os 13 cartões; os de níveis acima aparecem bloqueados.
+- **💡 Aprender**: os 15 cartões; os de níveis acima aparecem bloqueados.
 - **🔒 Pais** (código local): jogadores e níveis, depósitos e levantamentos, Espelho IBKR (pendente/feito, CSV), regras (taxa do cofre, imposto, comissões, dias de espera, voz, nota do jornal, URL dos dados), exportar/importar, apagar.
 
 ## 7. Dados e persistência
@@ -137,7 +137,16 @@ Investir e resgatar em produtos de bolsa já não acontece no momento: cria uma 
 - **Manifesto:** `id`, descrição, categorias, atalhos (Investir, Resumo, Área dos pais, num toque longo no ícone) e capturas de ecrã para a janela de instalação mais completa (Android/Chrome).
 - **Nota de transição:** quem tem a v0.3 instalada recebe a v0.4 depois de fechar e voltar a abrir a app uma vez. A partir daí, as atualizações seguintes aparecem com o botão “Atualizar”.
 
-## 11. Backlog
+## 11. Preços de mercado e histórico por investimento (v0.5)
+
+- **Preço atual em cada ETF:** junto à linha da referência aparece o último fecho do ETF, a data e a variação do dia (ex.: “ref. **XLK** · … · **167,56 US$** fecho 24/12 ▲ +0,4%”). No nível 1 só a seta ▲/▼. Tocar no preço abre o cartão Aprende **“O preço de uma unidade”** (o preço é de uma unidade, em dólares; no jogo o valor em € segue a variação percentual).
+- **🌱 As minhas entradas** (detalhe do produto): cada compra com valor posto, data, abertura/fecho (nível 3), preço do ETF na entrada (nível 2+), quanto vale hoje e o ganho/perda (com % no nível 3). Os resgates usam custo médio, por isso cada entrada mostra “restam X%” quando parte foi resgatada; a soma das entradas é igual ao valor da posição.
+- **↩️ As minhas saídas:** cada resgate com o que foi para a carteira, data, preço do ETF e ganho; ao tocar abre a conta completa (valia, tinhas posto, ganho, custo de resgate, imposto, preço e abertura/fecho).
+- **Gráfico de 12 meses** com ● nas entradas e ○ nos resgates; agora encolhe para caber no telemóvel.
+- **Movimentos** (Resumo, nível 3): investimentos e resgates mostram o preço do ETF e, nos resgates, o ganho/perda.
+- **Dados:** a Action só faz commit quando entram sessões novas (antes fazia três commits por dia mesmo sem dados novos).
+
+## 12. Backlog
 
 ### B1 — Progressão entre níveis (a definir)
 > Nota v0.3: o catálogo atual por nível está na secção 3. A proposta de 5 degraus abaixo redistribui-o (por exemplo, Metais no degrau 3, Espaço, Chips, IA e Quântica no degrau 4 ou 5).
